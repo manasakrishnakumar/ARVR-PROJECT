@@ -9,6 +9,21 @@ namespace Arvr
         public static readonly Color Moving = new Color(0.98f, 0.75f, 0.14f);
         public static readonly Color Target = new Color(0.29f, 0.87f, 0.50f);
 
+        public const float PanelLeft = 12f, PanelWidth = 470f;
+
+        /// <summary>How far (in normalised device units) to slide the 3D view right so its centre sits in the space beside the HUD panel:
+        /// the share of the screen the panel covers, capped so very narrow windows still show something.</summary>
+        public static float ViewShift(float screenWidth) => screenWidth <= 0f ? 0f : Mathf.Clamp((PanelLeft + PanelWidth) / screenWidth, 0f, 0.65f);
+
+        /// <summary>Camera distance at which a scene of the given width fits in the space beside the panel (never closer than the minimum).</summary>
+        public static float CameraDistance(float screenWidth, float screenHeight, float verticalFovDeg, float sceneWidth = 3.4f, float minimum = 3.6f)
+        {
+            if (screenWidth <= 0f || screenHeight <= 0f) return minimum;
+            float freeShare = 1f - ViewShift(screenWidth);
+            float widthPerUnitDistance = 2f * Mathf.Tan(verticalFovDeg * Mathf.Deg2Rad / 2f) * screenWidth / screenHeight;
+            return Mathf.Max(minimum, sceneWidth / (freeShare * widthPerUnitDistance));
+        }
+
         /// <summary>Share of the target repetitions done, 0 to 1 (0 when there is no target yet).</summary>
         public static float ProgressFraction(int reps, int target) => target <= 0 ? 0f : Mathf.Clamp01((float)reps / target);
 

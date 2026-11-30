@@ -129,7 +129,7 @@
 - [x] **Printable session report** (print stylesheet, "Print or save as PDF"), pain and note shown on the summary.
 - [x] **Three more exercises** (hip abduction, hip flexion, seated knee extension; 9 in total) and a synthetic demo that can play any exercise; 10 backend tests. The synthetic training dataset is pinned to the original six exercises so earlier results stay reproducible. New exercise ranges are placeholders, checked only with synthetic movements.
 - [x] **General API rate limiting** (300/min per address).
-- [x] Tests now: 215 backend + 88 frontend + 30 Unity edit-mode (333); the frontend builds.
+- [x] Tests now: 215 backend + 88 frontend + 32 Unity edit-mode (335); the frontend builds.
 
 ## Phase 9b - Performance measurement and thesis draft
 - [x] `python -m app.ml.cli perf`: backend analysis cost (about 4 microseconds per angle sample) and WebSocket round trip (mean 0.76 ms, p99 1.5 ms) measured and written to `docs/results/performance.json`, shown on the Research page. In-process test client on one computer: excludes the network and the browser's pose estimation, which need a camera and were **not measured**. 1 backend test, 1 frontend test.
@@ -155,3 +155,4 @@ Tested immersive VR (no headset), real-camera/phone verification of the AR page,
 
 - [x] **Four exercises added** (13 in total): lunge, push-up, squat (hip angle), arm raise overhead. Start/target angles are the median motion-capture ranges of REHAB24-6 (lunge knee 155 to 89 deg, push-up elbow 174 to 72, squat hip 172 to 74, arm raise shoulder about 34 to 152), illustrative only and not clinically reviewed. 215 backend tests pass.
 - [x] **Web check (27 Nov 2026)**: the Research page crashed (blanking the app) on the new Unity-pose result file; fixed with its own table, a fallback for unknown result types and a page error boundary. All 12 routes render; slider demo, theme switch, command palette and a synthetic squat session checked in the browser; the demo status text corrected; a test now covers the demo angles of all 13 exercises (88 frontend tests). [ ] Not checked: real webcam.
+- [x] **Unity HUD no longer covers the figures** (30 Nov 2026): the camera view is shifted beside the HUD panel and moves back in narrow windows (`HudMath.ViewShift`/`CameraDistance`, desktop only). 32/32 Unity tests pass; Play mode captured again. [ ] Checked at one window size only.

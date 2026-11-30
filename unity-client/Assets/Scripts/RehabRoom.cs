@@ -140,8 +140,25 @@ namespace Arvr
             status = "Stopped.";
         }
 
+        /// <summary>Keeps both figures visible beside the HUD panel at any window size (desktop only; a headset controls its own view).</summary>
+        void FrameCamera()
+        {
+            var cam = Camera.main;
+            if (cam == null || XrStatus.Active) return;
+            cam.ResetProjectionMatrix();
+            var look = new Vector3(0, 1.0f, 0);
+            var back = (new Vector3(0, 1.3f, -3.6f) - look).normalized;
+            float distance = HudMath.CameraDistance(Screen.width, Screen.height, cam.fieldOfView);
+            cam.transform.position = look + back * distance;
+            cam.transform.LookAt(look);
+            var m = cam.projectionMatrix;
+            m[0, 2] -= HudMath.ViewShift(Screen.width); // off-centre projection: the middle of the scene moves right
+            cam.projectionMatrix = m;
+        }
+
         void Update()
         {
+            FrameCamera();
             var ex = Current;
             if (ex == null) return;
             // the trainer always shows the exercise's illustrative movement
@@ -205,7 +222,7 @@ namespace Arvr
         void OnGUI()
         {
             EnsureStyles();
-            GUILayout.BeginArea(new Rect(12, 12, 470, Screen.height - 24), GUI.skin.box);
+            GUILayout.BeginArea(new Rect(HudMath.PanelLeft, 12, HudMath.PanelWidth, Screen.height - 24), GUI.skin.box);
             GUILayout.Label("ARVR Rehabilitation Room", titleStyle);
             GUILayout.Label("Research prototype, not a medical device");
             var ex = Current;

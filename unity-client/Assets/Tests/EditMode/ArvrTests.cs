@@ -160,6 +160,24 @@ namespace Arvr.Tests
         }
 
         [Test]
+        public void ViewShift_CentresTheSceneBesideThePanel()
+        {
+            Assert.AreEqual(482f / 1600f, HudMath.ViewShift(1600f), 1e-5f);
+            Assert.AreEqual(0.65f, HudMath.ViewShift(500f), 1e-5f);
+            Assert.AreEqual(0f, HudMath.ViewShift(0f));
+        }
+
+        [Test]
+        public void CameraDistance_MovesBackOnlyWhenTheWindowIsNarrow()
+        {
+            Assert.AreEqual(3.6f, HudMath.CameraDistance(1920f, 1080f, 60f), 1e-4f);
+            float narrow = HudMath.CameraDistance(700f, 600f, 60f);
+            Assert.Greater(narrow, 3.6f);
+            float free = (1f - HudMath.ViewShift(700f)) * 2f * Mathf.Tan(30f * Mathf.Deg2Rad) * 700f / 600f * narrow;
+            Assert.AreEqual(3.4f, free, 1e-3f); // the scene exactly fits beside the panel
+        }
+
+        [Test]
         public void PhaseLabel_IsReadableAndNeverEmpty()
         {
             Assert.AreEqual("Moving out", HudMath.PhaseLabel("moving_out"));
