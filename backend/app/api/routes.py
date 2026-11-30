@@ -113,7 +113,8 @@ async def analysis_ws(ws: WebSocket, exercise_id: str, difficulty: int = 1, sess
             last_t = t
             u = sa.push(t, angle)
             await ws.send_json({"type": "state", "phase": u.phase, "counted_reps": u.counted_reps,
-                                "angle": u.angle, "progress": u.progress, "calibrating": u.calibrating})
+                                "angle": u.angle, "progress": u.progress, "calibrating": u.calibrating,
+                                "coach_level": u.coach_level, "coach_text": u.coach_text})
             if u.calibrated is not None:
                 await ws.send_json({"type": "calibrated", "start": u.calibrated[0], "target": u.calibrated[1]})
             for r in u.reps:  # several after a calibration replay

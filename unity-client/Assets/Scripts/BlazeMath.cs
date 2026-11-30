@@ -65,6 +65,15 @@ namespace Arvr
             return new Roi { cx = centre.x, cy = centre.y, size = 2f * Mathf.Sqrt(dx * dx + dy * dy) * 1.25f, rot = rot };
         }
 
+        /// <summary>Upright regions to try when the detector's region is rejected: a standing person around the detected x position,
+        /// filling most of the picture height, then closer and wider views.</summary>
+        public static Roi[] FallbackRois(float x, int w, int h) => new[]
+        {
+            new Roi { cx = x, cy = h * 0.55f, size = h * 1.25f, rot = 0f },
+            new Roi { cx = x, cy = h * 0.55f, size = h * 0.95f, rot = 0f },
+            new Roi { cx = w * 0.5f, cy = h * 0.5f, size = Mathf.Max(w, h), rot = 0f },
+        };
+
         /// <summary>Image pixel for a point (u, v in 0..1) of the crop.</summary>
         public static Vector2 CropToImage(Roi r, float u, float v)
         {

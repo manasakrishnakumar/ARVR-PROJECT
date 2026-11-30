@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import RecommendationCard from "../components/RecommendationCard";
 import Scene3D, { SceneBoundary } from "../components/Avatar3D";
 import { useAuth } from "../context/AuthContext";
+import CoachBanner from "../components/CoachBanner";
+import { withSide, type Side } from "../pose/coach";
 import { useExerciseStream } from "../hooks/useExerciseStream";
 import { useExercises } from "../hooks/useExercises";
 import { api } from "../services/api";
@@ -21,7 +23,9 @@ export default function Room3D() {
   const [level, setLevel] = useState(1);
   const videoRef = useRef<HTMLVideoElement>(null);
   const trainerRef = useRef<Landmark[] | null>(null);
-  const exercise = exercises.find((e) => e.id === exerciseId) ?? null;
+  const [side, setSide] = useState<Side>("LEFT");
+  const found = exercises.find((e) => e.id === exerciseId) ?? null;
+  const exercise = useMemo(() => (found ? withSide(found, side) : null), [found, side]);
   const s = useExerciseStream(exercise, level, videoRef);
 
   // signed-in users start at the suggested level
@@ -35,10 +39,10 @@ export default function Room3D() {
     if (!exercise) return;
     let raf = 0;
     const t0 = performance.now();
-    const tick = () => { trainerRef.current = trainerPose(exercise, "LEFT", trainerProgress((performance.now() - t0) / 1000)); raf = requestAnimationFrame(tick); };
+    const tick = () => { trainerRef.current = trainerPose(exercise, side, trainerProgress((performance.now() - t0) / 1000)); raf = requestAnimationFrame(tick); };
     tick();
     return () => cancelAnimationFrame(raf);
-  }, [exercise]);
+  }, [exercise, side]);
 
   // optional: share the live pose with the Unity client (numbers only, through the local backend)
   const [share, setShare] = useState(false);
@@ -84,6 +88,11 @@ export default function Room3D() {
             {exercises.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </label>
+        <label>Side{" "}
+          <select value={side} disabled={running} onChange={(e) => setSide(e.target.value as Side)} aria-label="Body side">
+            <option value="LEFT">Left</option><option value="RIGHT">Right</option>
+          </select>
+        </label>
         <label>Level{" "}
           <select value={level} disabled={running} onChange={(e) => setLevel(Number(e.target.value))}>
             {Object.keys(lv).map((l) => <option key={l} value={l}>Level {l}</option>)}
@@ -102,6 +111,8 @@ export default function Room3D() {
         <Scene3D user={s.landmarksRef} trainer={trainerRef} hud={hudRef} />
       </SceneBoundary>
 
+      {exercise?.caution && <p className="notice error-banner">{exercise.caution}</p>}
+      <CoachBanner live={s.live} posture={s.posture} running={running} />
       <div className="stats-grid">
         <div className="card stat"><span className="muted">Repetitions</span><strong>{s.live?.counted_reps ?? 0}/{s.targetReps || "-"}</strong></div>
         <div className="card stat"><span className="muted">Phase</span><strong style={{ fontSize: "1.2rem", textTransform: "capitalize" }}>{s.live ? s.live.phase.replace("_", " ") : "waiting"}</strong></div>

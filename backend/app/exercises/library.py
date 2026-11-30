@@ -31,6 +31,8 @@ class Exercise(BaseModel):
     feedback: dict[str, str]
     difficulty_levels: dict[str, dict]
     illustrative_only: bool = True
+    upright_torso_max_deg: float | None = None  # posture cue: warn when the trunk leans more than this (only where it should stay upright)
+    caution: str = ""  # shown to the user, e.g. when camera measurement of this exercise is unreliable
 
 
 @lru_cache

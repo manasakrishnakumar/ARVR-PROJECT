@@ -9,6 +9,8 @@ namespace Arvr
     /// Angle sources:
     ///  - Trainer demo: a synthetic sweep between the exercise's illustrative start and target angles (sent as a DEMO session);
     ///  - Manual slider: you set the angle;
+    ///  - AR camera: the webcam picture with your skeleton and a see-through trainer drawn over your body (pose estimated in Unity);
+    ///  - On-device camera: the same pose estimation, shown as 3D figures in the room;
     ///  - Live from browser: the web app's 3D room page publishes your real webcam pose to a room code on the local backend
     ///    and this client shows it (pose estimation stays in the browser; the browser also does the counting).
     /// The backend, not Unity, counts repetitions and assesses quality. Research prototype; not a medical device.
@@ -21,7 +23,10 @@ namespace Arvr
         public float sendHz = 15f;
         public bool calibrate = true;
 
-        enum Source { TrainerDemo, ManualSlider, LiveFromBrowser, OnDeviceCamera }
+        enum Source { TrainerDemo, ManualSlider, LiveFromBrowser, OnDeviceCamera, ArCamera }
+        /// <summary>Optional still picture used instead of the webcam (testing without a camera).</summary>
+        [System.NonSerialized] public Texture2D testPicture;
+        bool UsesCamera => source == Source.OnDeviceCamera || source == Source.ArCamera;
         OnDevicePose onDevice;
         Source source = Source.TrainerDemo;
         ExerciseApi.Exercise[] exercises = new ExerciseApi.Exercise[0];
@@ -36,6 +41,10 @@ namespace Arvr
         SessionApi.Completed result;
         string phase = "waiting", feedback = "", status = "Press Start.", calibratedText = "";
         int reps, target;
+        bool rightSide, voiceOn;
+        string coachLevel = "", coachText = "", posture = "";
+        readonly Voice voice = new Voice();
+        GUIStyle bannerStyle, panelStyle;
         LandmarkFigure trainer, user;
         Vector2 scroll;
         GUIStyle bigStyle, titleStyle, pillStyle;
@@ -95,13 +104,13 @@ namespace Arvr
             g.GetComponent<Renderer>().material.color = color;
         }
 
-        string Side => "LEFT";
+        string Side => rightSide ? "RIGHT" : "LEFT";
 
         IEnumerator StartSession()
         {
             var ex = Current;
             if (ex == null) yield break;
-            result = null; reps = 0; target = 0; calibratedText = ""; feedback = ""; phase = "waiting"; angle = float.NaN;
+            result = null; reps = 0; target = 0; calibratedText = ""; feedback = ""; phase = "waiting"; angle = float.NaN; coachLevel = coachText = posture = "";
             if (source == Source.LiveFromBrowser)
             {
                 if (string.IsNullOrWhiteSpace(roomCode)) { status = "Type the room code shown on the web app's 3D room page."; yield break; }
@@ -113,17 +122,17 @@ namespace Arvr
                 yield break;
             }
             status = "Creating session...";
-            bool synthetic = source != Source.OnDeviceCamera; // the demo and the slider are synthetic: always a demo session; a real camera is not
+            bool synthetic = !UsesCamera || testPicture != null; // the demo and the slider are synthetic: always a demo session; a real camera is not
             yield return SessionApi.Create(backendUrl, ex.id, level, synthetic, s => session = s);
             client = new AnalysisClient();
             var task = client.ConnectAsync(backendUrl, ex.id, level, session?.id, session?.ws_key, calibrate);
             while (!task.IsCompleted) yield return null;
             status = client.Connected ? (calibrate ? "Streaming. Calibrating to the range you move in (about 5 seconds)." : "Streaming to the backend.")
                                       : $"Backend not reachable ({client.LastError}); the room still runs.";
-            if (source == Source.OnDeviceCamera)
+            if (UsesCamera)
             {
-                onDevice = new OnDevicePose();
-                if (onDevice.Error != null) { status = onDevice.Error; onDevice = null; yield break; }
+                onDevice = testPicture != null ? new OnDevicePose(testPicture) : new OnDevicePose();
+                if (onDevice.Error != null) { status = onDevice.Error; onDevice = null; client?.Dispose(); client = null; yield break; }
                 status = "On-device pose (BlazePose via Unity Inference Engine). Stand in view of the camera.";
             }
             t0 = Time.time; running = true;
@@ -162,9 +171,10 @@ namespace Arvr
             var ex = Current;
             if (ex == null) return;
             // the trainer always shows the exercise's illustrative movement
-            trainer.Apply(PoseMath.Trainer(ex.landmarks, ex.start_angle_deg, ex.target_angle_deg, Side, PoseMath.Progress01(Time.time)), -1.1f);
+            var sided = HudMath.OnSide(ex.landmarks, Side);
+            trainer.Apply(PoseMath.Trainer(sided, ex.start_angle_deg, ex.target_angle_deg, Side, PoseMath.Progress01(Time.time)), -1.1f);
             // the exercising joint is the middle landmark of the exercise's three; it is coloured by the counter phase
-            int joint = ex.landmarks != null && ex.landmarks.Length >= 2 && PoseMath.Index.TryGetValue(ex.landmarks[1], out var li) ? li : -1;
+            int joint = sided.Length >= 2 && PoseMath.Index.TryGetValue(sided[1], out var li) ? li : -1;
             trainer.Highlight(joint, HudMath.Moving);
             user.Highlight(joint, HudMath.PhaseColor(phase));
             if (!running) { user.SetVisible(false); return; }
@@ -183,26 +193,36 @@ namespace Arvr
             }
 
             var t = Time.time - t0;
-            if (source == Source.OnDeviceCamera && onDevice != null)
+            if (UsesCamera && onDevice != null)
             {
                 onDevice.Tick();
                 if (onDevice.Latest != null)
                 {
                     user.Apply(onDevice.Latest, 1.1f);
-                    var names = ex.landmarks;
+                    var names = sided;
+                    var view = onDevice.View;
+                    float lean = HudMath.TorsoLean(onDevice.Latest, view != null ? (float)view.width / view.height : 1f);
+                    posture = ex.upright_torso_max_deg > 0f && lean > ex.upright_torso_max_deg ? "Keep your back upright." : "";
+                    if (voiceOn && posture != "") voice.Say(posture);
                     if (names != null && names.Length >= 3 && PoseMath.Index.TryGetValue(names[0], out var ia) && PoseMath.Index.TryGetValue(names[1], out var ib) && PoseMath.Index.TryGetValue(names[2], out var ic))
                     {
                         var a = BlazeMath.AngleIfConfident(onDevice.Latest, ia, ib, ic);
                         angle = a ?? float.NaN;
-                        if (a.HasValue && client != null && Time.time - lastSend >= 1f / sendHz) { lastSend = Time.time; client.Send(t, a.Value); }
+                        if (client != null && Time.time - lastSend >= 1f / sendHz) { lastSend = Time.time; client.Send(t, a); }
                     }
                 }
+                if (onDevice.Latest == null)
+                {
+                    angle = float.NaN; posture = "";
+                    if (client != null && Time.time - lastSend >= 1f / sendHz) { lastSend = Time.time; client.Send(t, null); } // nobody in view: the coach says so
+                }
+                if (source == Source.ArCamera) { trainer.SetVisible(false); user.SetVisible(false); } // the AR view draws its own overlay
                 DrainClient();
                 return;
             }
             float progress = source == Source.TrainerDemo ? PoseMath.Progress01(t) : manualProgress;
             angle = ex.start_angle_deg + progress * (ex.target_angle_deg - ex.start_angle_deg);
-            user.Apply(PoseMath.Trainer(ex.landmarks, ex.start_angle_deg, ex.target_angle_deg, Side, progress), 1.1f);
+            user.Apply(PoseMath.Trainer(sided, ex.start_angle_deg, ex.target_angle_deg, Side, progress), 1.1f);
             if (client != null && Time.time - lastSend >= 1f / sendHz) { lastSend = Time.time; client.Send(t, angle); }
             DrainClient();
         }
@@ -213,8 +233,12 @@ namespace Arvr
             {
                 if (m.type == "hello") target = m.target_reps;
                 else if (m.type == "calibrated") { calibratedText = $"Calibrated range: {m.start:F0}° to {m.target:F0}° (what you demonstrated, not a target)."; status = "Streaming to the backend."; }
-                else if (m.type == "state") { phase = m.phase; reps = m.counted_reps; }
-                else if (m.type == "rep") feedback = $"{m.label} ({m.score:F2}): {m.feedback}";
+                else if (m.type == "state")
+                {
+                    phase = m.phase; reps = m.counted_reps; coachLevel = m.coach_level; coachText = m.coach_text;
+                    if (voiceOn && coachLevel == "warn") voice.Say(coachText);
+                }
+                else if (m.type == "rep") { feedback = $"{m.label} ({m.score:F2}): {m.feedback}"; if (voiceOn) voice.Say(m.feedback); }
                 else if (m.type == "error") status = m.detail;
             }
         }
@@ -222,14 +246,25 @@ namespace Arvr
         void OnGUI()
         {
             EnsureStyles();
-            GUILayout.BeginArea(new Rect(HudMath.PanelLeft, 12, HudMath.PanelWidth, Screen.height - 24), GUI.skin.box);
+            if (running && source == Source.ArCamera && onDevice?.View != null && Current != null)
+            {
+                var c = Current;
+                float left = HudMath.PanelLeft + HudMath.PanelWidth + 8f;
+                var cs = HudMath.OnSide(c.landmarks, Side);
+                int j = cs.Length >= 2 && PoseMath.Index.TryGetValue(cs[1], out var ji) ? ji : -1;
+                var guide = PoseMath.Trainer(cs, c.start_angle_deg, c.target_angle_deg, Side, PoseMath.Progress01(Time.time));
+                ArOverlay.Draw(new Rect(left, 0, Mathf.Max(1f, Screen.width - left), Screen.height), onDevice.View, onDevice.ViewVerticallyMirrored,
+                               onDevice.Latest, guide, j, HudMath.PhaseColor(phase));
+                Banner(new Rect(left + 12, 12, Mathf.Max(1f, Screen.width - left - 24), 44));
+            }
+            GUILayout.BeginArea(new Rect(HudMath.PanelLeft, 12, HudMath.PanelWidth, Screen.height - 24), panelStyle);
             GUILayout.Label("ARVR Rehabilitation Room", titleStyle);
             GUILayout.Label("Research prototype, not a medical device");
             var ex = Current;
             if (!running)
             {
                 GUILayout.Label("Exercise:");
-                scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(84));
+                scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(66));
                 var names = new string[exercises.Length];
                 for (int i = 0; i < names.Length; i++) names[i] = exercises[i].name;
                 exerciseIndex = GUILayout.SelectionGrid(exerciseIndex, names, 2);
@@ -239,7 +274,13 @@ namespace Arvr
                 for (int l = 1; l <= 3; l++) if (GUILayout.Toggle(level == l, l.ToString(), GUI.skin.button, GUILayout.Width(40))) level = l;
                 calibrate = GUILayout.Toggle(calibrate, "Calibrate to my range");
                 GUILayout.EndHorizontal();
-                source = (Source)GUILayout.Toolbar((int)source, new[] { "Trainer demo", "Manual slider", "Live from browser", "On-device camera" });
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("Side:", GUILayout.Width(40));
+                if (GUILayout.Toggle(!rightSide, "Left", GUI.skin.button, GUILayout.Width(60))) rightSide = false;
+                if (GUILayout.Toggle(rightSide, "Right", GUI.skin.button, GUILayout.Width(60))) rightSide = true;
+                voiceOn = GUILayout.Toggle(voiceOn, "Voice cues");
+                GUILayout.EndHorizontal();
+                source = (Source)GUILayout.SelectionGrid((int)source, new[] { "Trainer demo", "Manual slider", "Live from browser", "On-device camera", "AR camera" }, 3);
                 if (source == Source.LiveFromBrowser)
                 {
                     GUILayout.BeginHorizontal(); GUILayout.Label("Room code:"); roomCode = GUILayout.TextField(roomCode, 12); GUILayout.EndHorizontal();
@@ -251,7 +292,9 @@ namespace Arvr
                 if (source == Source.ManualSlider) manualProgress = GUILayout.HorizontalSlider(manualProgress, 0f, 1f);
                 if (GUILayout.Button("Stop and save")) StartCoroutine(StopSession());
             }
-            GUILayout.Label($"{ex?.name}  ·  level {level}  ·  {backendUrl}  ·  {XrStatus.Describe()}");
+            GUILayout.Label($"{ex?.name}  ·  {Side.ToLowerInvariant()} side  ·  level {level}  ·  {XrStatus.Describe()}");
+            if (!string.IsNullOrEmpty(ex?.caution)) { var was = GUI.color; GUI.color = HudMath.Warn; GUILayout.Label(ex.caution); GUI.color = was; }
+            if (running) Banner(GUILayoutUtility.GetRect(1, 36, GUILayout.ExpandWidth(true)));
             GUILayout.BeginHorizontal();
             GUILayout.Label($"{reps} / {(target > 0 ? target.ToString() : "-")}", bigStyle, GUILayout.Width(150));
             var prev = GUI.color; GUI.color = HudMath.PhaseColor(phase);
@@ -276,6 +319,17 @@ namespace Arvr
             GUILayout.EndArea();
         }
 
+        /// <summary>The live cue: a coloured bar with one short instruction. A posture warning takes priority.</summary>
+        void Banner(Rect r)
+        {
+            var text = posture != "" ? posture : coachText;
+            if (string.IsNullOrEmpty(text)) return;
+            var was = GUI.color;
+            GUI.color = HudMath.CoachColor(posture != "" ? "warn" : coachLevel); GUI.DrawTexture(r, white);
+            GUI.color = Color.white; GUI.Label(r, text, bannerStyle);
+            GUI.color = was;
+        }
+
         void EnsureStyles()
         {
             if (bigStyle != null) return;
@@ -283,8 +337,13 @@ namespace Arvr
             bigStyle = new GUIStyle(GUI.skin.label) { fontSize = 40, fontStyle = FontStyle.Bold };
             titleStyle = new GUIStyle(GUI.skin.label) { fontSize = 20, fontStyle = FontStyle.Bold };
             pillStyle = new GUIStyle(GUI.skin.label) { fontSize = 16, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter };
+            bannerStyle = new GUIStyle(GUI.skin.label) { fontSize = 17, fontStyle = FontStyle.Bold, alignment = TextAnchor.MiddleCenter, wordWrap = true };
+            bannerStyle.normal.textColor = new Color(0.04f, 0.09f, 0.13f); bannerStyle.hover.textColor = bannerStyle.normal.textColor;
+            var panel = new Texture2D(1, 1); panel.SetPixel(0, 0, new Color(0.05f, 0.09f, 0.13f, 0.92f)); panel.Apply();
+            panelStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 8, 8) };
+            panelStyle.normal.background = panel;
         }
 
-        void OnDestroy() { client?.Dispose(); relay?.Dispose(); }
+        void OnDestroy() { client?.Dispose(); relay?.Dispose(); onDevice?.Dispose(); voice.Dispose(); }
     }
 }

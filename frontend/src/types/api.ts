@@ -14,6 +14,8 @@ export interface Exercise {
   target_angle_deg: number;
   difficulty_levels: Record<string, { target_reps: number; range_fraction: number; min_rep_duration_s: number }>;
   illustrative_only: boolean;
+  upright_torso_max_deg?: number | null; // posture cue limit
+  caution?: string;
 }
 
 export interface User {

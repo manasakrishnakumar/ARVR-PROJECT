@@ -1,5 +1,5 @@
 export interface HelloMsg { type: "hello"; exercise_id: string; difficulty: number; target_reps: number; disclaimer: string; calibrating?: boolean }
-export interface StateMsg { type: "state"; phase: string; counted_reps: number; angle: number | null; progress: number | null; calibrating?: boolean }
+export interface StateMsg { type: "state"; phase: string; counted_reps: number; angle: number | null; progress: number | null; calibrating?: boolean; coach_level?: string; coach_text?: string }
 export interface CalibratedMsg { type: "calibrated"; start: number; target: number }
 export interface RepMsg {
   type: "rep"; index: number; counted: boolean; label: string; score: number | null; reliable: boolean;

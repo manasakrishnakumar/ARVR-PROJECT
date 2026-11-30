@@ -10,6 +10,29 @@ namespace Arvr
         public static readonly Color Target = new Color(0.29f, 0.87f, 0.50f);
 
         public const float PanelLeft = 12f, PanelWidth = 470f;
+        public static readonly Color Warn = new Color(0.97f, 0.44f, 0.44f);
+        public static readonly Color Unknown = new Color(0.80f, 0.84f, 0.88f);
+
+        /// <summary>Banner colour for a live cue level: green correct, amber keep going, red warning, grey cannot see.</summary>
+        public static Color CoachColor(string level) => level == "good" ? Target : level == "go" ? Moving : level == "warn" ? Warn : Unknown;
+
+        /// <summary>Trunk lean in degrees from upright (picture coordinates 0..1, aspect = width / height), or -1 when the torso is not clearly visible.</summary>
+        public static float TorsoLean(Lm[] lm, float aspect)
+        {
+            if (!ArMath.TorsoVisible(lm)) return -1f;
+            float dx = (lm[11].x + lm[12].x - lm[23].x - lm[24].x) / 2f * aspect;
+            float dy = (lm[23].y + lm[24].y - lm[11].y - lm[12].y) / 2f; // positive when upright
+            return dx * dx + dy * dy < 1e-12f ? -1f : Mathf.Atan2(Mathf.Abs(dx), dy) * Mathf.Rad2Deg;
+        }
+
+        /// <summary>The exercise's landmark names on the chosen side ("LEFT" or "RIGHT").</summary>
+        public static string[] OnSide(string[] names, string side)
+        {
+            if (names == null) return new string[0];
+            var result = new string[names.Length];
+            for (int i = 0; i < names.Length; i++) result[i] = names[i].Replace("LEFT_", side + "_").Replace("RIGHT_", side + "_");
+            return result;
+        }
 
         /// <summary>How far (in normalised device units) to slide the 3D view right so its centre sits in the space beside the HUD panel:
         /// the share of the screen the panel covers, capped so very narrow windows still show something.</summary>

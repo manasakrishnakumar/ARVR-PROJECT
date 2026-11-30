@@ -11,6 +11,9 @@ import { AnalysisSocket, type RepMsg, type SocketStatus, type StateMsg } from ".
 import type { AdaptationState, CompleteOut, Exercise, SessionCreated, User } from "../types/api";
 
 type Mode = "idle" | "camera" | "demo";
+import CoachBanner from "../components/CoachBanner";
+import { postureCue, withSide, type Side } from "../pose/coach";
+
 const SEND_INTERVAL_MS = 66; // ~15 Hz is plenty for rep counting
 
 const LABELS: Record<string, string> = {
@@ -67,7 +70,10 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
   const [result, setResult] = useState<CompleteOut | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const exercise = exercises.find((e) => e.id === exerciseId) ?? null;
+  const [side, setSide] = useState<Side>("LEFT");
+  const [posture, setPosture] = useState("");
+  const found = exercises.find((e) => e.id === exerciseId) ?? null;
+  const exercise = found ? withSide(found, side) : null;
   const levels = exercise ? Object.keys(exercise.difficulty_levels) : ["1"];
   const running = mode !== "idle";
 
@@ -114,7 +120,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
     poseWarnRef.current = false;
     nullSinceRef.current = null;
     setMode("idle"); setPaused(false); setAngles([]); setStatus("Stopped");
-    setSockStatus("none"); setPoseWarn(false); setLive(null);
+    setSockStatus("none"); setPoseWarn(false); setLive(null); setPosture("");
   }, []);
 
   const stopAndSave = useCallback(async () => {
@@ -174,6 +180,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
       if (lms && ex) {
         const [a, b, c] = ex.landmarks.map((n) => lms[LANDMARK_INDEX[n]]);
         exAngle = jointAngle(a, b, c);
+        setPosture(postureCue(ex, lms));
       }
       if (ts - lastSendRef.current >= SEND_INTERVAL_MS) {
         lastSendRef.current = ts;
@@ -258,6 +265,11 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
             {exercises.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </label>
+        <label>Side{" "}
+          <select value={side} onChange={(e) => setSide(e.target.value as Side)} disabled={running} aria-label="Body side">
+            <option value="LEFT">Left</option><option value="RIGHT">Right</option>
+          </select>
+        </label>
         <label>Level{" "}
           <select value={difficulty} onChange={(e) => setDifficulty(Number(e.target.value))} disabled={running}>
             {levels.map((l) => <option key={l} value={l}>Level {l}{adaptive && Number(l) === adaptive.recommended_level ? " (suggested)" : ""}</option>)}
@@ -286,9 +298,12 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
           </select>
         )}
       </div>
+      {exercise?.caution && <p className="notice error-banner">{exercise.caution}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {(sockStatus === "failed") && <p className="error" role="alert">Analysis backend unreachable: pose is shown but reps are not counted. Start the backend and restart the session.</p>}
       <p aria-live="polite"><strong>Status:</strong> {status}{mode === "demo" && " (synthetic figure performing the selected exercise, not a real person; demo sessions are never saved to your history)"}</p>
+
+      <CoachBanner live={live} posture={posture} running={running} />
 
       <div className="session">
         <div className="stage">

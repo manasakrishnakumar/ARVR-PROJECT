@@ -88,3 +88,10 @@ kbd { font: inherit; font-size: .8rem; border: 1px solid var(--grid); border-bot
   .reveal { opacity: 1; transform: none; }
 }
 @media print { .confetti, .palette-bg { display: none !important; } body { background: #fff !important; } }
+
+/* live coach */
+.coach { margin: 0.5rem 0; padding: 0.75rem 1rem; border-radius: 12px; font-size: 1.35rem; font-weight: 700; text-align: center; color: #0b1620; }
+.coach-good { background: #4ade80; }
+.coach-go { background: #fbbf24; }
+.coach-warn { background: #f87171; }
+.coach-unknown { background: #cbd5e1; }

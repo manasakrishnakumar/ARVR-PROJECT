@@ -19,7 +19,7 @@ namespace Arvr
         [Serializable]
         public class Msg
         {
-            public string type, phase, label, feedback, explanation, detail;
+            public string type, phase, label, feedback, explanation, detail, coach_level, coach_text;
             public int counted_reps, target_reps;
             public float angle, progress, score, start, target; // start/target: the calibrated range in a "calibrated" message
             public bool counted, saving, calibrating;

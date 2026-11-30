@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { postureCue } from "../pose/coach";
 import { isotropic, jointAngle, MIN_CONFIDENCE } from "../pose/angles";
 import { DemoEstimator } from "../pose/demo";
 import { MediaPipeEstimator } from "../pose/mediapipe";
@@ -34,6 +35,7 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
   const [lastRep, setLastRep] = useState<RepMsg | null>(null);
   const [repCount, setRepCount] = useState(0);
   const [poseWarn, setPoseWarn] = useState(false);
+  const [posture, setPosture] = useState("");
   const [result, setResult] = useState<CompleteOut | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [calibrated, setCalibrated] = useState<{ start: number; target: number } | null>(null);
@@ -46,7 +48,7 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
     estRef.current?.close(); estRef.current = null;
     if (videoRef.current) videoRef.current.srcObject = null;
     landmarksRef.current = null;
-    setMode("idle"); setSock("none"); setLive(null); setPoseWarn(false);
+    setMode("idle"); setSock("none"); setLive(null); setPoseWarn(false); setPosture("");
   }, [videoRef]);
 
   const stopAndSave = useCallback(async () => {
@@ -88,6 +90,7 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
         const iso = isotropic(frame.landmarks, aspect);
         const [a, b, c] = exercise.landmarks.map((n) => iso[LANDMARK_INDEX[n]]);
         angle = jointAngle(a, b, c);
+        setPosture(postureCue(exercise, iso)); // React skips the update when the text is unchanged
       }
       angleRef.current = angle;
       frameCb.current?.(frame.landmarks, angle);
@@ -118,6 +121,6 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
     }
   };
 
-  return { mode, error, sock, live, targetReps, lastRep, repCount, poseWarn, result, sessionId, calibrated, landmarksRef, angleRef,
+  return { mode, error, sock, posture, live, targetReps, lastRep, repCount, poseWarn, result, sessionId, calibrated, landmarksRef, angleRef,
            startCamera, startDemo, stopAndSave, minConfidence: MIN_CONFIDENCE };
 }

@@ -57,5 +57,6 @@
     "low_range": "Bend your elbows a little more.",
     "too_fast": "Slow down the movement.",
     "good": "Good repetition."
-  }
+  },
+  "caution": "Camera measurement of push-ups was inaccurate in testing (about 20 degrees error). Treat counts and feedback with care."
 }

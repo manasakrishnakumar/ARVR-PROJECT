@@ -12,7 +12,7 @@ export class DemoEstimator implements PoseEstimator {
   detect(_video: HTMLVideoElement | null, timestampMs: number): PoseFrame {
     const t = timestampMs / 1000;
     const exo = this.exercise;
-    if (exo && exo.id !== "elbow_flexion") {
+    if (exo && (exo.id !== "elbow_flexion" || exerciseSide(exo) === "RIGHT")) {
       const lm = trainerPose(exo, exerciseSide(exo), trainerProgress(t, this.periodS)).map((p) => ({ ...p, visibility: p.visibility > 0 ? 0.99 : 0 }));
       return { timestampMs, landmarks: lm, source: "demo" };
     }

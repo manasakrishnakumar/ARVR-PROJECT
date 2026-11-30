@@ -10,6 +10,7 @@ from app.angle_calculation.angles import AngleSmoother
 from app.exercise_assessment.rules import Assessment, assess_rep, level_params
 from app.exercises.library import Exercise
 from app.feature_extraction.features import rep_features
+from app.exercise_assessment.coach import LiveCoach
 from app.repetition_detection.calibration import MIN_SECONDS, MIN_VALID, estimate_range
 from app.repetition_detection.counter import RepConfig, Repetition, RepetitionCounter
 
@@ -37,6 +38,8 @@ class StreamUpdate:
     reps: list[RepResult] = field(default_factory=list)  # repetitions that finished on this frame (several after a calibration replay)
     calibrating: bool = False
     calibrated: tuple[float, float] | None = None  # set on the frame calibration completes: (start, target)
+    coach_level: str = ""  # live cue while moving: good | go | warn | unknown
+    coach_text: str = ""
 
     @property
     def rep(self) -> RepResult | None:
@@ -48,6 +51,7 @@ class StreamAnalyzer:
         self.ex, self.difficulty = ex, difficulty
         self.level = level_params(ex, difficulty)  # raises ValueError for unknown difficulty
         self.smoother = AngleSmoother()
+        self.coach = LiveCoach(self.level["range_fraction"], self.level["min_rep_duration_s"])
         self.calibrating = calibrate
         self.calibrated_range: tuple[float, float] | None = None
         self._buf: list[tuple[float, float | None]] = []
@@ -61,6 +65,11 @@ class StreamAnalyzer:
         return RepResult(rep, rep.counted, assess_rep(self.ex, self.difficulty, rep_features(rep)))
 
     def push(self, t: float, angle: float | None) -> StreamUpdate:
+        u = self._push(t, angle)
+        u.coach_level, u.coach_text = self.coach.cue(t, u.phase, u.progress, angle is not None)
+        return u
+
+    def _push(self, t: float, angle: float | None) -> StreamUpdate:
         # missing frames must reach the counter as None so reliability reflects real dropouts
         smoothed = self.smoother.update(angle) if angle is not None else None
         shown = self.smoother.value

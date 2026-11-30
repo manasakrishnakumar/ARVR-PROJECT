@@ -58,5 +58,6 @@
     "low_range": "Lift your leg a little further out to the side.",
     "too_fast": "Slow down the movement.",
     "good": "Good repetition."
-  }
+  },
+  "upright_torso_max_deg": 20
 }

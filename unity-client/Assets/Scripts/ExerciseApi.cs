@@ -14,6 +14,8 @@ namespace Arvr
             public string id, name;
             public string[] landmarks; // [A, B, C]; the angle is measured at B
             public float start_angle_deg, target_angle_deg;
+            public float upright_torso_max_deg; // 0 = no posture check
+            public string caution;
         }
 
         [Serializable] class Wrapper { public Exercise[] items; }

@@ -5,6 +5,10 @@ Research prototype. **Not a medical device; not clinically validated.** Follow g
 
 **Main application: the Unity 6 3D rehabilitation room (`unity-client/`).** The web app is its companion (camera and pose estimation in the browser, accounts, dashboard, research pages) and also works on its own. Both use the same backend. Blender is not used; 3D objects are created in Unity code.
 
+## One-click start
+
+Double-click `start-demo.bat` (starts the backend, the web app and the browser), then open `unity-client` in Unity and press Play.
+
 ## Backend quick start (Windows PowerShell)
 ```powershell
 cd backend

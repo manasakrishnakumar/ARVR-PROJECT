@@ -44,3 +44,14 @@ Edit-mode tests (`Assets/Tests/EditMode`) cover the pose maths, trainer poses fo
 **Verified on 19 November 2026:** the project compiles and all 32 edit-mode tests pass in batch mode (15 earlier + 9 HudMath + 8 on-device pose, incl. loading both models and running them on a blank frame). The room was also run in Play mode against the live backend and captured (`docs/screenshots/unity-room.png`: counter, phase label, progress bar, joint highlight, torso, floor grid). Reproduce with `Unity -projectPath unity-client -executeMethod Arvr.Editor.CaptureRoom.Run` (not batch mode). Project setting changed: Active Input Handling = Both (the Input System package from OpenXR otherwise opens a blocking dialog in the Editor).
 
 See `docs/implementation-status.md` (Unity section) for what was verified and when; anything not listed there is untested.
+
+
+## AR camera mode, live coach, sides and posture (30 November 2026)
+
+- While you move, a coloured bar says **Keep going / A little further** (amber), **Correct! Hold it** (green), **Slow down** (red) or **I can't see you clearly** (grey). It judges range, speed and visibility only.
+- **Side:** choose Left or Right before starting (web: Side list; Unity: Left/Right buttons).
+- **Back lean:** on exercises where the trunk should stay upright, a lean of more than 20 degrees shows "Keep your back upright." It is a simple 2D estimate: leaning towards or away from the camera is not seen.
+- **Push-up:** the app shows a caution because camera measurement was inaccurate in testing.
+- **Voice:** web has voice cues; Unity has a "Voice cues" switch (Windows speech).
+- **One-click start:** double-click `start-demo.bat` in the project folder, then press Play in Unity.
+- **AR camera** (fifth mode): the webcam picture, mirrored, with your skeleton, a see-through trainer fitted to your shoulders and torso, the coloured exercising joint and the live coach. Screen-space AR guided by pose estimation (no ARCore / AR Foundation). Checked on a dataset still picture and that the webcam opens; not yet checked with a person exercising in front of the camera.

@@ -57,5 +57,6 @@
     "low_range": "Bend your knee a little further.",
     "too_fast": "Slow down the movement.",
     "good": "Good repetition."
-  }
+  },
+  "upright_torso_max_deg": 20
 }

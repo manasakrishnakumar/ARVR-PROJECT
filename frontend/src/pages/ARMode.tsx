@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import RecommendationCard from "../components/RecommendationCard";
+import CoachBanner from "../components/CoachBanner";
+import { withSide, type Side } from "../pose/coach";
 import { useExerciseStream } from "../hooks/useExerciseStream";
 import { useExercises } from "../hooks/useExercises";
 import { isotropic } from "../pose/angles";
@@ -60,7 +62,9 @@ export default function ARMode() {
   const [xr, setXr] = useState<XrState>("checking");
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const exercise = exercises.find((e) => e.id === exerciseId) ?? null;
+  const [side, setSide] = useState<Side>("LEFT");
+  const found = exercises.find((e) => e.id === exerciseId) ?? null;
+  const exercise = found ? withSide(found, side) : null;
   const tipRef = useRef(""), repsRef = useRef("0 reps"), modeRef = useRef("idle");
   const [showGhost, setShowGhost] = useState(true);
   const [voice, setVoice] = useState(false);
@@ -92,7 +96,7 @@ export default function ARMode() {
     if (voiceRef.current && s.lastRep) speak(repCue(s.lastRep, s.live?.counted_reps ?? s.repCount, s.targetReps));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.lastRep]);
-  tipRef.current = s.poseWarn ? "Pose not detected clearly. Adjust your position." : s.lastRep?.feedback ?? "";
+  tipRef.current = s.poseWarn ? "Pose not detected clearly. Adjust your position." : s.posture || s.live?.coach_text || s.lastRep?.feedback || "";
   repsRef.current = `${s.live?.counted_reps ?? 0}/${s.targetReps || "-"} reps · ${s.live ? s.live.phase.replace("_", " ") : "waiting"}`;
   modeRef.current = s.mode;
   progressRef.current = s.targetReps ? (s.live?.counted_reps ?? 0) / s.targetReps : 0;
@@ -119,6 +123,11 @@ export default function ARMode() {
             {exercises.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </select>
         </label>
+        <label>Side{" "}
+          <select value={side} disabled={running} onChange={(e) => setSide(e.target.value as Side)} aria-label="Body side">
+            <option value="LEFT">Left</option><option value="RIGHT">Right</option>
+          </select>
+        </label>
         <button className="primary" onClick={() => void s.startCamera(facing)} disabled={running}>Start camera</button>
         <label>Camera{" "}
           <select value={facing} disabled={running} onChange={(e) => setFacing(e.target.value as "user" | "environment")}>
@@ -133,7 +142,9 @@ export default function ARMode() {
         <label><input type="checkbox" checked={showGhost} onChange={(e) => setShowGhost(e.target.checked)} /> Ghost trainer (white translucent figure to match)</label>
         <label><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /> Voice cues</label>
       </div>
+      {exercise?.caution && <p className="notice error-banner">{exercise.caution}</p>}
       {s.error && <p className="error" role="alert">{s.error}</p>}
+      <CoachBanner live={s.live} posture={s.posture} running={running} />
       {running && hint.text && <p className={hint.ok ? "ok" : "notice"} role="status" aria-live="polite"><strong>Setup:</strong> {hint.text}</p>}
       <div className="stage" ref={stageRef} style={{ maxWidth: 720 }}>
         <video ref={videoRef} className={s.mode === "camera" ? (facing === "user" ? "mirror" : "") : "hidden"} playsInline muted />

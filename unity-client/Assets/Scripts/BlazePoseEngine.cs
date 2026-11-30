@@ -13,11 +13,14 @@ namespace Arvr
         readonly Worker detector, landmarker;
         readonly float[] detIn = new float[BlazeMath.DetSize * BlazeMath.DetSize * 3];
         readonly float[] lmIn = new float[BlazeMath.LmSize * BlazeMath.LmSize * 3];
-        BlazeMath.Roi roi; bool tracking;
+        BlazeMath.Roi roi; bool tracking; float faceX;
         public bool DetectorUsedLastFrame { get; private set; }
+        public float LastDetectionScore { get; private set; }
+        public float LastPoseFlag { get; private set; }
+        public BlazeMath.Roi LastRoi => roi;
         /// <summary>Detector input range: true = [-1, 1] (MediaPipe's setting for the pose detector), false = [0, 1].</summary>
-        public bool DetectorSigned = true;
-        public float MinDetectionScore = 0.5f, MinPoseScore = 0.5f;
+        public bool DetectorSigned = true, DebugDetector;
+        public float MinDetectionScore = 0.5f, MinPoseScore = 0.5f, SurePoseScore = 0.95f;
 
         public BlazePoseEngine(ModelAsset detectorAsset, ModelAsset landmarkAsset, BackendType backend = BackendType.CPU)
         {
@@ -30,16 +33,34 @@ namespace Arvr
 
         public void Reset() => tracking = false;
 
-        /// <summary>Runs on one frame (RGB bytes, top row first, 3 per pixel). Returns 33 landmarks, or null when no person is found.</summary>
+        /// <summary>Runs on one frame (RGB bytes, top row first, 3 per pixel). Returns 33 landmarks, or null when no person is found.
+        /// When not tracking, the detector's region is tried first. The detector sometimes places its alignment points badly (all near the
+        /// face), so if the landmark model rejects that region, upright full-height regions around the detected face are tried too.</summary>
         public Lm[] Run(byte[] rgb, int w, int h)
         {
             DetectorUsedLastFrame = false;
-            if (!tracking)
+            if (tracking) return Landmarks(rgb, w, h, roi);
+            DetectorUsedLastFrame = true;
+            if (!Detect(rgb, w, h)) return null;
+            var detected = roi;
+            // try the detector's region first; unless the landmark model is very sure of it, try the others too and keep the surest
+            Lm[] best = null; float bestFlag = 0f; var bestNext = roi;
+            var candidates = new System.Collections.Generic.List<BlazeMath.Roi>();
+            if (detected.size > 8f) candidates.Add(detected);
+            candidates.AddRange(BlazeMath.FallbackRois(faceX, w, h));
+            foreach (var candidate in candidates)
             {
-                DetectorUsedLastFrame = true;
-                if (!Detect(rgb, w, h)) return null;
+                var lm = Landmarks(rgb, w, h, candidate);
+                if (lm != null && LastPoseFlag > bestFlag) { best = lm; bestFlag = LastPoseFlag; bestNext = roi; }
+                if (bestFlag >= SurePoseScore) break;
             }
-            Crop(rgb, w, h, roi);
+            tracking = best != null; roi = bestNext; LastPoseFlag = bestFlag;
+            return best;
+        }
+
+        Lm[] Landmarks(byte[] rgb, int w, int h, BlazeMath.Roi region)
+        {
+            Crop(rgb, w, h, region);
             float[] raw, flag;
             using (var input = new Tensor<float>(new TensorShape(1, BlazeMath.LmSize, BlazeMath.LmSize, 3), lmIn))
             {
@@ -48,7 +69,8 @@ namespace Arvr
                 flag = (landmarker.PeekOutput(1) as Tensor<float>).DownloadToArray();
             }
             float f = flag[0]; if (f < 0f || f > 1f) f = BlazeMath.Sigmoid(f);
-            var lm = BlazeMath.DecodeLandmarks(raw, roi, w, h, out var c, out var s);
+            LastPoseFlag = f;
+            var lm = BlazeMath.DecodeLandmarks(raw, region, w, h, out var c, out var s);
             if (lm == null || f < MinPoseScore) { tracking = false; return null; }
             roi = BlazeMath.RoiFromKeypoints(c, s); tracking = true;
             return lm;
@@ -73,9 +95,19 @@ namespace Arvr
                 boxes = (detector.PeekOutput(0) as Tensor<float>).DownloadToArray();
                 scores = (detector.PeekOutput(1) as Tensor<float>).DownloadToArray();
             }
-            if (!BlazeMath.BestDetection(boxes, scores, MinDetectionScore, out var k0, out var k1, out _)) return false;
+            if (DebugDetector)
+            {
+                int bi = 0; for (int i = 1; i < scores.Length; i++) if (scores[i] > scores[bi]) bi = i;
+                var anc = BlazeMath.AnchorCentres()[bi]; var sb = new System.Text.StringBuilder($"PROBE best anchor {bi} at {anc.x * n:F0},{anc.y * n:F0} raw");
+                for (int k = 0; k < 12; k++) sb.Append($" {boxes[bi * 12 + k]:F1}");
+                Debug.Log(sb.ToString());
+            }
+            bool ok = BlazeMath.BestDetection(boxes, scores, MinDetectionScore, out var k0, out var k1, out var score);
+            LastDetectionScore = score;
+            if (!ok) return false;
             roi = BlazeMath.RoiFromKeypoints(BlazeMath.LetterboxToPixel(k0, w, h), BlazeMath.LetterboxToPixel(k1, w, h));
-            return roi.size > 8f;
+            faceX = BlazeMath.LetterboxToPixel(k0, w, h).x;
+            return true;
         }
 
         void Crop(byte[] rgb, int w, int h, BlazeMath.Roi r)

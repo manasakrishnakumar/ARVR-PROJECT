@@ -36,6 +36,14 @@ namespace Arvr.Editor
                 started = true; // press Start on the trainer demo (private coroutine, via reflection)
                 var room = Object.FindFirstObjectByType<Arvr.RehabRoom>();
                 var m = typeof(Arvr.RehabRoom).GetMethod("StartSession", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                var picture = System.Environment.GetEnvironmentVariable("ARVR_AR_PICTURE"); // optional: AR mode on a still picture
+                if (room != null && !string.IsNullOrEmpty(picture))
+                {
+                    var tex = new Texture2D(2, 2, TextureFormat.RGB24, false); tex.LoadImage(System.IO.File.ReadAllBytes(picture));
+                    room.testPicture = tex;
+                    var f = typeof(Arvr.RehabRoom).GetField("source", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+                    f.SetValue(room, System.Enum.Parse(f.FieldType, "ArCamera"));
+                }
                 if (room != null && m != null) room.StartCoroutine((System.Collections.IEnumerator)m.Invoke(room, null));
             }
             if (!shot && t > 20) { ScreenCapture.CaptureScreenshot(Out); shot = true; }

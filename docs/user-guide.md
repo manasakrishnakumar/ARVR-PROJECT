@@ -72,3 +72,13 @@ Record what you observe; this is the evidence the live camera path works for you
    .\.venv\Scripts\python -m app.ml.cli external --train ..\datasets\external\rehab26\reps.csv --test ..\datasets\own\reps.csv --report ..\datasets\own\report.md
    ```
    This tests a model trained on the public data against recordings from your own camera setup, which is the evidence closest to how the app is really used. Take-level labels assume every repetition in a take was done as intended.
+
+
+## Live coach, sides and posture (30 November 2026)
+
+- While you move, a coloured bar says **Keep going / A little further** (amber), **Correct! Hold it** (green), **Slow down** (red) or **I can't see you clearly** (grey). It judges range, speed and visibility only.
+- **Side:** choose Left or Right before starting (web: Side list; Unity: Left/Right buttons).
+- **Back lean:** on exercises where the trunk should stay upright, a lean of more than 20 degrees shows "Keep your back upright." It is a simple 2D estimate: leaning towards or away from the camera is not seen.
+- **Push-up:** the app shows a caution because camera measurement was inaccurate in testing.
+- **Voice:** web has voice cues; Unity has a "Voice cues" switch (Windows speech).
+- **One-click start:** double-click `start-demo.bat` in the project folder, then press Play in Unity.

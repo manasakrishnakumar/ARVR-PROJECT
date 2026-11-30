@@ -267,4 +267,99 @@ namespace Arvr.Tests
             Assert.IsTrue(engine.DetectorUsedLastFrame);
         }
     }
+
+    public class ArMathTests
+    {
+        static Lm[] Person(float visibility)
+        {
+            var lm = PoseMath.Standing();
+            for (int i = 0; i < lm.Length; i++) lm[i] = new Lm(lm[i].x, lm[i].y, 0f, visibility);
+            return lm;
+        }
+
+        [Test]
+        public void FitRect_KeepsThePictureShapeAndCentresIt()
+        {
+            var r = ArMath.FitRect(new Rect(100, 0, 800, 800), 640, 480);
+            Assert.AreEqual(800f, r.width, 1e-3f); Assert.AreEqual(600f, r.height, 1e-3f);
+            Assert.AreEqual(100f, r.x, 1e-3f); Assert.AreEqual(100f, r.y, 1e-3f);
+        }
+
+        [Test]
+        public void ToScreen_MirrorFlipsOnlyLeftAndRight()
+        {
+            var r = new Rect(10, 20, 100, 200);
+            var l = new Lm(0.2f, 0.5f, 0f, 1f);
+            Assert.AreEqual(new Vector2(30, 120), ArMath.ToScreen(l, r, false));
+            Assert.AreEqual(new Vector2(90, 120), ArMath.ToScreen(l, r, true));
+        }
+
+        [Test]
+        public void Ghost_NeedsTheTorso()
+        {
+            var r = new Rect(0, 0, 640, 480);
+            Assert.IsNull(ArMath.Ghost(PoseMath.Standing(), null, r, true));
+            Assert.IsNull(ArMath.Ghost(PoseMath.Standing(), Person(0.2f), r, true));
+        }
+
+        [Test]
+        public void Ghost_SitsOnTheUsersShouldersWithTheSameTorsoLength()
+        {
+            var r = new Rect(0, 0, 640, 480);
+            var user = Person(1f);
+            var g = ArMath.Ghost(PoseMath.Standing(), user, r, true);
+            var us = (ArMath.ToScreen(user[11], r, true) + ArMath.ToScreen(user[12], r, true)) / 2f;
+            var uh = (ArMath.ToScreen(user[23], r, true) + ArMath.ToScreen(user[24], r, true)) / 2f;
+            var gs = (g[11] + g[12]) / 2f; var gh = (g[23] + g[24]) / 2f;
+            Assert.AreEqual(us.x, gs.x, 1e-2f); Assert.AreEqual(us.y, gs.y, 1e-2f);
+            Assert.AreEqual((uh - us).magnitude, (gh - gs).magnitude, 1e-2f);
+            Assert.Less(g[11].x, g[12].x); // mirrored: the left shoulder appears on the left of the screen
+        }
+    }
+
+    public class CoachAndSideTests
+    {
+        [Test]
+        public void CoachColor_MatchesTheLevel()
+        {
+            Assert.AreEqual(HudMath.Target, HudMath.CoachColor("good"));
+            Assert.AreEqual(HudMath.Moving, HudMath.CoachColor("go"));
+            Assert.AreEqual(HudMath.Warn, HudMath.CoachColor("warn"));
+            Assert.AreEqual(HudMath.Unknown, HudMath.CoachColor(null));
+        }
+
+        [Test]
+        public void TorsoLean_IsZeroUprightAndGrowsWhenLeaning()
+        {
+            var lm = PoseMath.Standing();
+            Assert.AreEqual(0f, HudMath.TorsoLean(lm, 1f), 0.1f);
+            foreach (var i in new[] { 11, 12 }) lm[i] = new Lm(lm[i].x + 0.2f, lm[i].y, 0f, 1f);
+            Assert.Greater(HudMath.TorsoLean(lm, 1f), 30f);
+            Assert.AreEqual(-1f, HudMath.TorsoLean(null, 1f));
+        }
+
+        [Test]
+        public void OnSide_SwitchesEveryLandmark()
+        {
+            var right = HudMath.OnSide(new[] { "LEFT_SHOULDER", "LEFT_ELBOW", "LEFT_WRIST" }, "RIGHT");
+            CollectionAssert.AreEqual(new[] { "RIGHT_SHOULDER", "RIGHT_ELBOW", "RIGHT_WRIST" }, right);
+            foreach (var n in right) Assert.IsTrue(PoseMath.Index.ContainsKey(n));
+        }
+
+        [Test]
+        public void Voice_DoesNotRepeatOrTalkOverItself()
+        {
+            Assert.IsTrue(Voice.ShouldSpeak("Slow down.", "", 10f));
+            Assert.IsFalse(Voice.ShouldSpeak("Slow down.", "Slow down.", 3f));
+            Assert.IsFalse(Voice.ShouldSpeak("Good.", "Slow down.", 1f));
+            Assert.IsFalse(Voice.ShouldSpeak("", "x", 10f));
+        }
+
+        [Test]
+        public void Exercises_ReadPostureLimitAndCaution()
+        {
+            var ex = ExerciseApi.Parse("[{\"id\":\"a\",\"name\":\"A\",\"landmarks\":[],\"start_angle_deg\":1,\"target_angle_deg\":2,\"upright_torso_max_deg\":null,\"caution\":\"care\"}]");
+            Assert.AreEqual(1, ex.Length); Assert.AreEqual(0f, ex[0].upright_torso_max_deg); Assert.AreEqual("care", ex[0].caution);
+        }
+    }
 }
