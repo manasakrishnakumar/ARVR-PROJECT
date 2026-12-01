@@ -95,3 +95,17 @@ kbd { font: inherit; font-size: .8rem; border: 1px solid var(--grid); border-bot
 .coach-go { background: #fbbf24; }
 .coach-warn { background: #f87171; }
 .coach-unknown { background: #cbd5e1; }
+
+/* sets, timers and how-to */
+.howto { margin: 0.75rem 0; padding: 0.75rem 1rem; border: 1px solid rgba(45, 212, 191, 0.35); border-radius: 12px; }
+.howto h3 { margin-top: 0; }
+.plan { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: baseline; justify-content: center; margin: 0.5rem 0; }
+.plan strong { font-size: 1.6rem; }
+
+/* exercise demo, end button, immersive overlay */
+.demo { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: 0.5rem 0; }
+.demo svg { width: 220px; height: 220px; background: #0b1620; border-radius: 12px; }
+.demo figcaption { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; flex: 1; min-width: 180px; font-size: 1.05rem; }
+button.end { background: #dc2626; color: #fff; border-color: #dc2626; font-weight: 700; padding-inline: 1.4rem; }
+button.end:disabled { opacity: 0.45; }
+.xr-overlay { position: fixed; left: 0; right: 0; bottom: 0; padding: 1rem; text-align: center; background: rgba(8, 18, 26, 0.75); color: #fff; }

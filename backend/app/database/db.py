@@ -46,6 +46,7 @@ class ExerciseSession(Base):
     exercise_id: Mapped[str] = mapped_column(String(64))
     is_demo: Mapped[bool] = mapped_column(default=False)  # synthetic demo data: never feeds history or analytics
     difficulty: Mapped[int] = mapped_column(Integer, default=1)
+    sets: Mapped[int] = mapped_column(Integer, default=1)  # planned sets; the session target is target_reps x sets
     ws_key: Mapped[str | None] = mapped_column(String(64), nullable=True)  # per-session secret for the live stream
     started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -91,7 +92,7 @@ engine = create_engine(settings.database_url, connect_args={"check_same_thread":
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 # columns added after the first prototype: older local databases are upgraded in place, never dropped
-_ADDED_COLUMNS = {"sessions": [("ws_key", "VARCHAR(64)"), ("pain", "INTEGER"), ("note", "VARCHAR(500)")],
+_ADDED_COLUMNS = {"sessions": [("ws_key", "VARCHAR(64)"), ("pain", "INTEGER"), ("note", "VARCHAR(500)"), ("sets", "INTEGER DEFAULT 1")],
                   "repetitions": [("counted", "BOOLEAN DEFAULT 0"), ("reliable", "BOOLEAN DEFAULT 1")]}
 
 

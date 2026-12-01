@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import RecommendationCard from "../components/RecommendationCard";
 import CoachBanner from "../components/CoachBanner";
+import ExerciseDemo from "../components/ExerciseDemo";
+import ImmersiveTrainer from "../components/ImmersiveTrainer";
 import { withSide, type Side } from "../pose/coach";
 import { useExerciseStream } from "../hooks/useExerciseStream";
 import { useExercises } from "../hooks/useExercises";
@@ -135,7 +137,7 @@ export default function ARMode() {
           </select>
         </label>
         <button onClick={s.startDemo} disabled={running}>Synthetic demo</button>
-        <button onClick={() => void s.stopAndSave()} disabled={!running}>Stop and save</button>
+        <button className="end" onClick={() => void s.stopAndSave()} disabled={!running}>End session</button>
         <button type="button" onClick={() => { const el = stageRef.current; if (!el) return; if (document.fullscreenElement) void document.exitFullscreen(); else void el.requestFullscreen?.(); }}>Full screen</button>
       </div>
       <div className="row">
@@ -145,12 +147,14 @@ export default function ARMode() {
       {exercise?.caution && <p className="notice error-banner">{exercise.caution}</p>}
       {s.error && <p className="error" role="alert">{s.error}</p>}
       <CoachBanner live={s.live} posture={s.posture} running={running} />
+      {!running && exercise && <div className="howto"><h3>How to do: {exercise.name}</h3><ExerciseDemo exercise={exercise} /></div>}
       {running && hint.text && <p className={hint.ok ? "ok" : "notice"} role="status" aria-live="polite"><strong>Setup:</strong> {hint.text}</p>}
       <div className="stage" ref={stageRef} style={{ maxWidth: 720 }}>
         <video ref={videoRef} className={s.mode === "camera" ? (facing === "user" ? "mirror" : "") : "hidden"} playsInline muted />
         <canvas ref={canvasRef} className="overlay" width={640} height={480} />
       </div>
       <p className="muted">Dashed amber line: the illustrative target for the joint. Dots on the exercising joints: green = at the illustrative target, amber = moving, red = not clearly tracked. Green skeleton: your tracked pose; amber parts are low confidence. No video is stored or uploaded.</p>
+      {!running && <ImmersiveTrainer exercise={exercise} />}
       {s.result && <RecommendationCard result={s.result} sessionId={s.sessionId} />}
     </>
   );

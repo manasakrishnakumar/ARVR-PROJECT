@@ -82,3 +82,16 @@ Record what you observe; this is the evidence the live camera path works for you
 - **Push-up:** the app shows a caution because camera measurement was inaccurate in testing.
 - **Voice:** web has voice cues; Unity has a "Voice cues" switch (Windows speech).
 - **One-click start:** double-click `start-demo.bat` in the project folder, then press Play in Unity.
+
+
+## Sets, timers, demonstrations and ending a session (1 December 2026)
+
+- **How to do it:** before you start, an animated figure shows the chosen exercise (yellow = the side that moves), with where to stand and the steps. The Exercises page has a **Show me how** button on every exercise. In Unity the yellow trainer demonstrates it. The figures are drawn illustrations, not recorded or clinically approved movements.
+- **Sets and rest:** choose 1-3 sets and 15, 30 or 60 seconds of rest (web: Live session page; Unity: all modes except Live from browser). The flow is 3-second countdown, set, rest, countdown, next set, then it ends and saves by itself. Session time and hold time are shown.
+- **End session:** the red button ends and saves at any moment; a "Session finished" message shows repetitions and time.
+- The difficulty suggestion compares your repetitions with **all planned sets**, so stopping early is not counted as completing the session.
+- **Unity one-click demo:** menu **ARVR > Play demo** (backend must be running).
+
+## Immersive AR (web)
+
+On the **AR overlay** page, **Place trainer in my room** puts a life-size demonstration trainer 2 metres ahead in your real room. It needs a device and browser with WebXR immersive AR (an ARCore-capable Android phone with Chrome) opening the app over **HTTPS** (see `docs/installation.md`, HTTPS). Laptops do not support it. Body tracking, counting and coaching are not available inside this mode. **Not tested on any AR device.**

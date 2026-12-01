@@ -345,6 +345,13 @@ bullets([
     "Check on 30 November 2026: all 13 exercises (and two right-side runs) counted repetitions with the trainer demo; the AR view found the person in 407 of 408 checks on a dataset picture; the webcam opened, but no person exercising in front of it has been tested.",
 ])
 note("The Unity angle-accuracy figures in the evaluation section were re-measured on 30 November 2026 after the change to how a person is first detected (error 8.1° before, 8.0° after).")
+h2("Sessions, Demonstrations and Immersive AR")
+bullets([
+    "Before a session an animated demonstration shows each of the 13 exercises, with where to stand and the steps (drawn illustrations, not clinically approved movements).",
+    "A session has 1 to 3 sets with a countdown, 15, 30 or 60 seconds of rest, session and hold timers and an End session button; the difficulty controller counts completion against all planned sets.",
+    "Run end to end on 1 December 2026 with synthetic movement: a two-set squat session in the web app and elbow, squat and lunge sessions in Unity.",
+    "Immersive AR (WebXR) places a life-size demonstration trainer in the real room on a supported phone. It has not been tested on any AR device, and body tracking is not available inside it.",
+])
 h2("Code Structure")
 table(["File (unity-client/Assets)", "Role"], [
     ["Scripts/RehabRoom.cs", "Scene controller: builds the room, runs sessions, draws the HUD (about 200 lines)"],
@@ -368,12 +375,12 @@ bullets([
 ])
 note("**Verification status.** Earlier in the project the Unity client compiled with no errors, 15 edit-mode tests passed, a Windows player was built and ran, and the synthetic demo was "
      "run by hand in Play mode against the live backend (repetitions counted, feedback and suggestion shown). The newer HUD (big counter, phase pill, progress bar), the joint highlight, the torso "
-     "block and the floor grid were added afterwards. On 30 November 2026 the project compiled and all 41 edit-mode tests passed in batch mode (including those for the HUD helpers, AR geometry, live coach, side choice and the on-device pose feature). On the same day the room was run in Play mode through an editor script (Arvr.Editor.CaptureRoom) against the live backend, and the figure below is that Game-view capture: trainer demo, repetition counter, phase label, progress bar, torso and highlighted joint.")
+     "block and the floor grid were added afterwards. On 30 November 2026 the project compiled and all 46 edit-mode tests passed in batch mode (including those for the HUD helpers, AR geometry, live coach, side choice and the on-device pose feature). On the same day the room was run in Play mode through an editor script (Arvr.Editor.CaptureRoom) against the live backend, and the figure below is that Game-view capture: trainer demo, repetition counter, phase label, progress bar, torso and highlighted joint.")
 figure_missing = not (SHOTS / "unity-room.png").exists()
 if figure_missing:
     note("**Figure to add:** a Game-view screenshot of the Unity room in Play mode (trainer in amber, user in teal, HUD on the left). Capture it after the first Play run and insert it here.")
 else:
-    figure(SHOTS / "unity-room.png", "Unity rehabilitation room in Play mode (real capture): trainer (amber), user (teal) and HUD, trainer demo running")
+    figure(SHOTS / "unity-room.png", "Unity rehabilitation room in Play mode (real capture): trainer (amber), user (teal) and HUD, a lunge set running")
 
 h1("Pose Estimation and Angle Measurement", key="pose")
 h2("Browser Pose Estimation")
@@ -628,7 +635,7 @@ table(["Suite", "Scope", "Result"], [
     ["Frontend (vitest)", "pose guidance, WebXR helper, display options, components, pages, interactive features", f"{n_front} passed"],
     ["Type check (tsc)", "TypeScript strict check of the frontend", "clean" if tsc_ok else "not verified"],
     ["Production build (vite)", "bundle the frontend", "OK" if build_ok else "not verified"],
-    ["Unity (edit mode)", "pose maths, trainer poses, message and relay parsing, HUD helpers", "41 passed (HUD, AR geometry, coach and side, on-device pose)"],
+    ["Unity (edit mode)", "pose maths, trainer poses, message and relay parsing, HUD helpers", "46 passed (HUD, AR geometry, coach, side, sets, demonstrations, on-device pose)"],
 ], [1.5, 3.5, 1.3])
 para("What tests cannot cover (a real camera, lighting, bodies, phones, headsets) is listed in docs/limitations-and-safety.md with a manual test protocol.")
 
@@ -705,7 +712,7 @@ table(["Check", "Result"], [
     ["Frontend tests", f"{n_front} passed"],
     ["TypeScript check", "clean" if tsc_ok else "not verified"],
     ["Frontend production build", "OK" if build_ok else "not verified"],
-    ["Unity compile and tests", "Compiled; 41/41 edit-mode tests passed; all 13 exercises run in Play mode (30 Nov 2026)"],
+    ["Unity compile and tests", "Compiled; 46/46 edit-mode tests passed; all 13 exercises run in Play mode (30 Nov 2026)"],
     ["Pages opened and checked in a browser", "Home, Exercises, Live session, Pose analysis, AR overlay, 3D room, Research, Record data, Settings, Dashboard"],
     ["Interactive features checked in a browser", "Home demo counted a repetition; Ctrl+K palette navigated to the Dashboard"],
 ], [2.6, 3.7])

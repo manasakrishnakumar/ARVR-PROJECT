@@ -53,8 +53,8 @@ export const api = {
     request<User>("/api/me", { method: "PATCH", body: JSON.stringify(patch) }),
   deleteMe: () => request<void>("/api/me", { method: "DELETE" }),
 
-  createSession: (exercise_id: string, difficulty: number, is_demo: boolean) =>
-    post<SessionCreated>("/api/sessions", { exercise_id, difficulty, is_demo }),
+  createSession: (exercise_id: string, difficulty: number, is_demo: boolean, sets = 1) =>
+    post<SessionCreated>("/api/sessions", { exercise_id, difficulty, is_demo, ...(sets > 1 ? { sets } : {}) }),
   completeSession: (id: string) => post<CompleteOut>(`/api/sessions/${id}/complete`),
   checkin: (id: string, pain: number, note: string) => post<CompleteOut>(`/api/sessions/${id}/checkin`, { pain, note }),
 

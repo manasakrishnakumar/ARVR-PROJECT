@@ -1,4 +1,6 @@
+import { useState } from "react";
 import { Link } from "react-router-dom";
+import ExerciseDemo from "../components/ExerciseDemo";
 import { useExercises } from "../hooks/useExercises";
 import type { Exercise } from "../types/api";
 
@@ -23,10 +25,13 @@ function AngleDiagram({ start, target }: { start: number; target: number }) {
 }
 
 function Card({ ex }: { ex: Exercise }) {
+  const [demo, setDemo] = useState(false);
   return (
     <article className="card exercise">
       <h3>{ex.name}</h3>
       <AngleDiagram start={ex.start_angle_deg} target={ex.target_angle_deg} />
+      <button type="button" onClick={() => setDemo((d) => !d)} aria-expanded={demo}>{demo ? "Hide demo" : "Show me how"}</button>
+      {demo && <ExerciseDemo exercise={ex} />}
       <p className="muted">Joint: {ex.target_joints.join(", ")}. Measured as the 2D angle at the joint between three body landmarks.</p>
       <p><strong>Things the system can notice:</strong></p>
       <ul>{ex.common_errors.map((e) => <li key={e}>{e}</li>)}</ul>

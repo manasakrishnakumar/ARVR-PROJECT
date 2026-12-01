@@ -20,6 +20,7 @@ class SessionCreate(BaseModel):
     exercise_id: str
     is_demo: bool = False
     difficulty: int = Field(default=1, ge=1, le=5)
+    sets: int = Field(default=1, ge=1, le=5)
 
 
 class SessionOut(BaseModel):
@@ -27,6 +28,7 @@ class SessionOut(BaseModel):
     exercise_id: str
     is_demo: bool
     difficulty: int
+    sets: int = 1
     started_at: datetime
     ended_at: datetime | None
     summary: dict
@@ -77,7 +79,7 @@ def create_session(body: SessionCreate, user: User | None = Depends(current_user
     if str(body.difficulty) not in ex.difficulty_levels:
         raise HTTPException(422, f"Level {body.difficulty} is not defined for {ex.id}")
     s = ExerciseSession(user_id=user.id if user else None, exercise_id=ex.id, is_demo=body.is_demo,
-                        difficulty=body.difficulty, ws_key=secrets.token_urlsafe(24))
+                        difficulty=body.difficulty, sets=body.sets, ws_key=secrets.token_urlsafe(24))
     db.add(s)
     db.commit()
     return SessionCreated(**SessionOut.model_validate(s).model_dump(), ws_key=s.ws_key)  # type: ignore[arg-type]
@@ -165,7 +167,7 @@ def complete_session(session_id: str, body: CompleteIn | None = Body(default=Non
     persistent = s.user_id is not None and not s.is_demo
     history = history_for(db, s.user_id, s.exercise_id) if persistent else []  # type: ignore[arg-type]
     rec = recommend(adaptive_config(), ex.difficulty_levels, s.difficulty, rep_observations(s), history,
-                    pain=body.pain if body else None)
+                    pain=body.pain if body else None, sets=s.sets or 1)
     if body:
         s.pain, s.note = body.pain, (body.note or None)
     s.ended_at = datetime.now(timezone.utc)
@@ -198,7 +200,7 @@ def checkin(session_id: str, body: CompleteIn, user: User | None = Depends(curre
             AdaptiveDecision.user_id == s.user_id, AdaptiveDecision.exercise_id == s.exercise_id,
             AdaptiveDecision.created_at < d.created_at).order_by(AdaptiveDecision.created_at.desc()).limit(20)).all()
         history = [HistoryItem(level=r.from_level, classification=r.classification, action=r.action) for r in older]
-    rec = recommend(adaptive_config(), ex.difficulty_levels, s.difficulty, rep_observations(s), history, pain=body.pain)
+    rec = recommend(adaptive_config(), ex.difficulty_levels, s.difficulty, rep_observations(s), history, pain=body.pain, sets=s.sets or 1)
     s.pain, s.note = body.pain, (body.note or None)
     s.summary = {**(s.summary or {}), "action": rec.action, "next_level": rec.next_level, "pain": body.pain}
     if d is not None:

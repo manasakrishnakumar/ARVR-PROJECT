@@ -100,7 +100,7 @@ export default function Room3D() {
         </label>
         <button className="primary" onClick={() => void s.startCamera()} disabled={running}>Start camera</button>
         <button onClick={s.startDemo} disabled={running}>Synthetic demo</button>
-        <button onClick={() => void s.stopAndSave()} disabled={!running}>Stop and save</button>
+        <button className="end" onClick={() => void s.stopAndSave()} disabled={!running}>End session</button>
         <label><input type="checkbox" checked={voice} onChange={(e) => setVoice(e.target.checked)} /> Voice cues</label>
       </div>
       {s.error && <p className="error" role="alert">{s.error}</p>}

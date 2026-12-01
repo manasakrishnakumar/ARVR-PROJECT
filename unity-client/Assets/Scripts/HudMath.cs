@@ -25,6 +25,14 @@ namespace Arvr
             return dx * dx + dy * dy < 1e-12f ? -1f : Mathf.Atan2(Mathf.Abs(dx), dy) * Mathf.Rad2Deg;
         }
 
+        /// <summary>The movement as one line: where to stand, then the steps from the exercise definition.</summary>
+        public static string HowTo(string name, string[] steps)
+        {
+            var n = (name ?? "").ToLowerInvariant();
+            var camera = n.Contains("side-on") ? "Stand side-on to the camera." : n.Contains("front-on") ? "Face the camera." : "Keep the moving joint in view.";
+            return steps == null || steps.Length == 0 ? camera : camera + " Steps: " + string.Join(" > ", steps) + ".";
+        }
+
         /// <summary>The exercise's landmark names on the chosen side ("LEFT" or "RIGHT").</summary>
         public static string[] OnSide(string[] names, string side)
         {

@@ -8,9 +8,12 @@ namespace Arvr
     /// <summary>The exercise library comes from the backend (GET /api/exercises), so Unity and the web app always agree.</summary>
     public static class ExerciseApi
     {
+        [Serializable] public class Phase { public string name, description; }
+
         [Serializable]
         public class Exercise
         {
+            public Phase[] phases;
             public string id, name;
             public string[] landmarks; // [A, B, C]; the angle is measured at B
             public float start_angle_deg, target_angle_deg;

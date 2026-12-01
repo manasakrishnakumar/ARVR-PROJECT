@@ -12,6 +12,8 @@ import type { AdaptationState, CompleteOut, Exercise, SessionCreated, User } fro
 
 type Mode = "idle" | "camera" | "demo";
 import CoachBanner from "../components/CoachBanner";
+import HowTo from "../components/HowTo";
+import { clock, repsThisSet, secondsLeft, startPlan, tickPlan, type Plan } from "../pose/setPlan";
 import { postureCue, withSide, type Side } from "../pose/coach";
 
 const SEND_INTERVAL_MS = 66; // ~15 Hz is plenty for rep counting
@@ -44,6 +46,13 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
   const nullSinceRef = useRef<number | null>(null);
   const poseWarnRef = useRef(false);
   const audioRef = useRef(false);
+  const planRef = useRef<Plan | null>(null);
+  const targetRef = useRef(0), countedRef = useRef(0), holdRef = useRef<number | null>(null);
+  const finishRef = useRef<() => void>(() => {});
+  const [sets, setSets] = useState(1);
+  const [restS, setRestS] = useState(30);
+  const [view, setView] = useState<{ plan: Plan; left: number; elapsed: number; hold: number } | null>(null);
+  const [ended, setEnded] = useState<{ reps: number; seconds: number } | null>(null);
 
   const [mode, setMode] = useState<Mode>("idle");
   const [paused, setPaused] = useState(false);
@@ -121,14 +130,18 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
     nullSinceRef.current = null;
     setMode("idle"); setPaused(false); setAngles([]); setStatus("Stopped");
     setSockStatus("none"); setPoseWarn(false); setLive(null); setPosture("");
+    planRef.current = null; holdRef.current = null; setView(null);
   }, []);
 
   const stopAndSave = useCallback(async () => {
+    const started = planRef.current?.started;
+    if (started !== undefined) setEnded({ reps: countedRef.current, seconds: (performance.now() - started) / 1000 });
     stop();
     await finishSession();
   }, [stop, finishSession]);
 
   useEffect(() => stop, [stop]);
+  finishRef.current = () => void stopAndSave();
 
   const speak = (text: string) => {
     if (audioRef.current && "speechSynthesis" in window) {
@@ -142,14 +155,20 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
     t0Ref.current = performance.now();
     lastSendRef.current = 0;
     repCountRef.current = 0;
+    targetRef.current = 0; countedRef.current = 0; holdRef.current = null;
+    setEnded(null);
     setReps([]); setFeedback(""); setLive(null); setResult(null); setCalibrated(null);
     // the session record lets the server save repetitions and later judge the session; the pose stream still works without it
-    sessionRef.current = await api.createSession(exerciseId, difficulty, isDemo).catch(() => null);
+    sessionRef.current = await api.createSession(exerciseId, difficulty, isDemo, sets).catch(() => null);
     const s = sessionRef.current;
     sockRef.current = new AnalysisSocket(exerciseId, difficulty, (m) => {
-      if (m.type === "hello") setTargetReps(m.target_reps);
+      if (m.type === "hello") { targetRef.current = m.target_reps; setTargetReps(m.target_reps); }
       else if (m.type === "calibrated") setCalibrated({ start: m.start, target: m.target });
-      else if (m.type === "state") setLive(m);
+      else if (m.type === "state") {
+        countedRef.current = m.counted_reps;
+        holdRef.current = m.phase === "target" ? holdRef.current ?? performance.now() : null;
+        setLive(m);
+      }
       else if (m.type === "rep") {
         repCountRef.current += 1;
         setReps((r) => [...r, m]);
@@ -157,6 +176,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
         speak(m.feedback);
       }
     }, setSockStatus, s ? { id: s.id, key: s.ws_key } : undefined, calibrate);
+    planRef.current = startPlan(sets, restS, performance.now());
   };
 
   const loop = useCallback((m: Mode) => {
@@ -182,7 +202,18 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
         exAngle = jointAngle(a, b, c);
         setPosture(postureCue(ex, lms));
       }
-      if (ts - lastSendRef.current >= SEND_INTERVAL_MS) {
+      let working = true;
+      if (planRef.current) {
+        const before = planRef.current;
+        const plan = tickPlan(before, countedRef.current, targetRef.current, ts);
+        planRef.current = plan;
+        working = plan.stage === "work";
+        const next = { plan, left: secondsLeft(plan, ts), elapsed: Math.floor((ts - plan.started) / 1000),
+                       hold: holdRef.current === null ? 0 : Math.floor((ts - holdRef.current) / 100) / 10 };
+        setView((v) => (v && v.plan === next.plan && v.left === next.left && v.elapsed === next.elapsed && v.hold === next.hold ? v : next));
+        if (plan.stage === "done" && before.stage !== "done") setTimeout(() => finishRef.current(), 0);
+      }
+      if (working && ts - lastSendRef.current >= SEND_INTERVAL_MS) {
         lastSendRef.current = ts;
         sockRef.current?.send((ts - t0Ref.current) / 1000, exAngle);
       }
@@ -249,7 +280,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
   const progress = Math.max(0, Math.min(1, live?.progress ?? 0));
   const message = live?.calibrating ? "Calibrating: do 2 or 3 slow, comfortable repetitions. Counting starts after about 5 seconds of movement."
     : poseWarn ? "Pose not detected clearly. Adjust your position."
-    : targetReps && count >= targetReps ? "Target repetitions reached. Take a break if you feel discomfort."
+    : targetReps && count >= targetReps * sets ? "Target repetitions reached. Take a break if you feel discomfort."
     : feedback;
 
   return (
@@ -275,6 +306,16 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
             {levels.map((l) => <option key={l} value={l}>Level {l}{adaptive && Number(l) === adaptive.recommended_level ? " (suggested)" : ""}</option>)}
           </select>
         </label>
+        <label>Sets{" "}
+          <select value={sets} onChange={(e) => setSets(Number(e.target.value))} disabled={running} aria-label="Sets">
+            {[1, 2, 3].map((n) => <option key={n} value={n}>{n}</option>)}
+          </select>
+        </label>
+        <label>Rest{" "}
+          <select value={restS} onChange={(e) => setRestS(Number(e.target.value))} disabled={running || sets === 1} aria-label="Rest between sets">
+            {[15, 30, 60].map((n) => <option key={n} value={n}>{n} s</option>)}
+          </select>
+        </label>
         <label><input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} /> Audio feedback</label>
         <label title="Measures the range you actually move in during the first seconds and counts relative to it. It describes what you did, not a medical target.">
           <input type="checkbox" checked={calibrate} disabled={running} onChange={(e) => setCalibrate(e.target.checked)} /> Calibrate to my range</label>
@@ -291,7 +332,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
         <button onClick={startCamera}>Start camera</button>
         <button onClick={startDemo}>Synthetic demo</button>
         <button onClick={togglePause} disabled={!running}>{paused ? "Resume" : "Pause"}</button>
-        <button onClick={() => void stopAndSave()} disabled={!running}>Stop and save</button>
+        <button className="end" onClick={() => void stopAndSave()} disabled={!running}>End session</button>
         {devices.length > 1 && (
           <select value={deviceId} onChange={(e) => setDeviceId(e.target.value)} aria-label="Camera">
             {devices.map((d, i) => <option key={d.deviceId} value={d.deviceId}>{d.label || `Camera ${i + 1}`}</option>)}
@@ -303,7 +344,15 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
       {(sockStatus === "failed") && <p className="error" role="alert">Analysis backend unreachable: pose is shown but reps are not counted. Start the backend and restart the session.</p>}
       <p aria-live="polite"><strong>Status:</strong> {status}{mode === "demo" && " (synthetic figure performing the selected exercise, not a real person; demo sessions are never saved to your history)"}</p>
 
-      <CoachBanner live={live} posture={posture} running={running} />
+      {!running && exercise && <HowTo exercise={exercise} level={difficulty} sets={sets} restS={restS} />}
+      {view && (
+        <div className="plan" role="timer">
+          <strong>{view.plan.stage === "countdown" ? `Get ready: ${view.left}` : view.plan.stage === "rest" ? `Rest: ${view.left} s` : view.plan.stage === "done" ? "All sets done" : "Go!"}</strong>
+          <span>Set {view.plan.set} of {view.plan.sets}</span><span>Time {clock(view.elapsed)}</span>
+          {view.hold > 0 && <span>Holding {view.hold.toFixed(1)} s</span>}
+        </div>
+      )}
+      <CoachBanner live={live} posture={posture} running={running && (!view || view.plan.stage === "work")} />
 
       <div className="session">
         <div className="stage">
@@ -311,7 +360,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
           <canvas ref={canvasRef} className="overlay" width={640} height={480} />
         </div>
         <div className="stats">
-          <div className="big" aria-label="Repetitions">{count}<span className="muted"> / {targetReps || "-"} reps</span></div>
+          <div className="big" aria-label="Repetitions">{repsThisSet(view?.plan ?? null, count, targetReps)}<span className="muted"> / {targetReps || "-"} reps</span></div>
           <div className="chip">{live ? live.phase.replace("_", " ") : "waiting"}</div>
           <div className="bar" aria-label="Movement progress"><div style={{ width: `${progress * 100}%` }} /></div>
           {calibrated && <p className="muted">Calibrated range: {calibrated.start.toFixed(0)}° to {calibrated.target.toFixed(0)}° (what you demonstrated, not a target).</p>}
@@ -320,6 +369,12 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
         </div>
       </div>
 
+      {ended && !running && (
+        <div className="howto" role="status">
+          <h3>Session finished</h3>
+          <p>{ended.reps} repetition{ended.reps === 1 ? "" : "s"} counted in {clock(ended.seconds)}. Choose an exercise and start again when you are ready.</p>
+        </div>
+      )}
       {saving && <p className="muted">Saving session...</p>}
       {result && <RecommendationCard result={result} sessionId={lastSessionId} />}
       {result && lastSessionId && <p><Link className="btn" to={`/sessions/${lastSessionId}`}>View the full session summary</Link></p>}

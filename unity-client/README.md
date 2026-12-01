@@ -55,3 +55,5 @@ See `docs/implementation-status.md` (Unity section) for what was verified and wh
 - **Voice:** web has voice cues; Unity has a "Voice cues" switch (Windows speech).
 - **One-click start:** double-click `start-demo.bat` in the project folder, then press Play in Unity.
 - **AR camera** (fifth mode): the webcam picture, mirrored, with your skeleton, a see-through trainer fitted to your shoulders and torso, the coloured exercising joint and the live coach. Screen-space AR guided by pose estimation (no ARCore / AR Foundation). Checked on a dataset still picture and that the webcam opens; not yet checked with a person exercising in front of the camera.
+
+- **1 Dec 2026:** sets (1-3) with rest, countdown, session and hold timers, red **End session** button, finished summary, how-to text, demonstration trainer for all 13 exercises (`DemoFigure.cs`), menu **ARVR > Play demo** (`Editor/PlayDemo.cs`; set `ARVR_DEMO_DIR` to save a picture of each stage).

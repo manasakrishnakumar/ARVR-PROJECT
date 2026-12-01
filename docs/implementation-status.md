@@ -129,7 +129,7 @@
 - [x] **Printable session report** (print stylesheet, "Print or save as PDF"), pain and note shown on the summary.
 - [x] **Three more exercises** (hip abduction, hip flexion, seated knee extension; 9 in total) and a synthetic demo that can play any exercise; 10 backend tests. The synthetic training dataset is pinned to the original six exercises so earlier results stay reproducible. New exercise ranges are placeholders, checked only with synthetic movements.
 - [x] **General API rate limiting** (300/min per address).
-- [x] Tests now: 221 backend + 91 frontend + 41 Unity edit-mode (353); the frontend builds.
+- [x] Tests now: 223 backend + 111 frontend + 46 Unity edit-mode (380); the frontend builds.
 
 ## Phase 9b - Performance measurement and thesis draft
 - [x] `python -m app.ml.cli perf`: backend analysis cost (about 4 microseconds per angle sample) and WebSocket round trip (mean 0.76 ms, p99 1.5 ms) measured and written to `docs/results/performance.json`, shown on the Research page. In-process test client on one computer: excludes the network and the browser's pose estimation, which need a camera and were **not measured**. 1 backend test, 1 frontend test.
@@ -162,3 +162,5 @@ Tested immersive VR (no headset), real-camera/phone verification of the AR page,
 - [ ] NOT done: a person exercising in front of the webcam (Unity or web), posture warning on real people, voice heard by ear.
 - [x] **Fixed: running the backend tests erased the real database** (`backend/arvr.db`) because some test modules imported the app before the temporary database was set; `tests/conftest.py` now sets it first and a test guards it. Local accounts or history created before 30 Nov 2026 may have been lost in earlier test runs.
 - [x] **Unity accuracy re-measured** (30 Nov 2026, current detector; supersedes the figures in the earlier Unity entry): 66,375 frames, person found in 66,371; angle MAE 8.02 deg (95% CI 7.40-8.62, r 0.966) vs Python MediaPipe 6.90 deg (6.35-7.44). By exercise (Unity/MediaPipe): shoulder abduction 9.3/8.9, sit-to-stand 9.6/6.8, squat 5.9/6.2, hip abduction 6.0/5.6, lunge 8.4/6.3, hip flexion (lunge) 7.0/6.4, arm raise 8.9/7.4, push-up 19.9/18.5. About 30 ms per frame on the CPU.
+- [x] **Sets, timers, how-to demonstrations, End session** (1 Dec 2026): sessions store planned `sets` (completion counts all of them); web (`pose/setPlan.ts`, `ExerciseDemo`, `HowTo`) and Unity (`SetPlan.cs`, `DemoFigure.cs`). Run end to end: web squat 2 sets (10 reps, 15 s rest) and Unity elbow, squat and lunge demos through countdown, set, rest, set, finished. Tests: 223 backend, 111 frontend, 46 Unity.
+- [x] **Immersive AR trainer (WebXR)** written (`ImmersiveTrainer`, `figure3d.ts`). [ ] NOT tested: no AR-capable device; the laptop correctly shows it as unavailable.

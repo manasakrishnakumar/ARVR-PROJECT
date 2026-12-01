@@ -179,7 +179,7 @@ def _sessions_at_level(history: list[HistoryItem], level: int) -> int:
 
 
 def recommend(cfg: AdaptiveConfig, levels: dict[str, dict], current_level: int, reps: list[RepObs],
-              history: list[HistoryItem] | None = None, pain: int | None = None) -> Recommendation:
+              history: list[HistoryItem] | None = None, pain: int | None = None, sets: int = 1) -> Recommendation:
     """levels: the exercise's difficulty_levels (keys '1', '2', ...). history: past sessions of this exercise, newest first."""
     available = sorted(int(k) for k in levels)
     if current_level not in available:
@@ -187,7 +187,7 @@ def recommend(cfg: AdaptiveConfig, levels: dict[str, dict], current_level: int, 
     lo, hi = max(cfg.min_level, available[0]), available[-1]
     history = history or []
     params = levels[str(current_level)]
-    metrics = compute_metrics(reps, int(params["target_reps"]))
+    metrics = compute_metrics(reps, int(params["target_reps"]) * max(1, sets))  # completion counts every planned set
     cls = classify(metrics, cfg)
     reasons: list[str] = []
     action: Action = "maintain"

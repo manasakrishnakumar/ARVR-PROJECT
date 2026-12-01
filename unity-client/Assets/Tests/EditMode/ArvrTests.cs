@@ -362,4 +362,64 @@ namespace Arvr.Tests
             Assert.AreEqual(1, ex.Length); Assert.AreEqual(0f, ex[0].upright_torso_max_deg); Assert.AreEqual("care", ex[0].caution);
         }
     }
+
+    public class SetPlanTests
+    {
+        [Test]
+        public void CountsDownWorksRestsAndFinishesAfterTheLastSet()
+        {
+            var p = new SetPlan(2, 30f, 0f);
+            Assert.AreEqual(3, p.SecondsLeft(0.5f));
+            p.Tick(0, 5, 2f); Assert.AreEqual(SetPlan.Stage.Countdown, p.Current);
+            p.Tick(0, 5, 3f); Assert.AreEqual(SetPlan.Stage.Work, p.Current);
+            p.Tick(5, 5, 20f); Assert.AreEqual(SetPlan.Stage.Rest, p.Current); Assert.AreEqual(25, p.SecondsLeft(25f));
+            p.Tick(5, 5, 50f); Assert.AreEqual(2, p.Set); Assert.AreEqual(SetPlan.Stage.Countdown, p.Current);
+            p.Tick(5, 5, 53f); Assert.AreEqual(2, p.RepsThisSet(7, 5));
+            p.Tick(10, 5, 70f); Assert.AreEqual(SetPlan.Stage.Done, p.Current);
+            Assert.AreEqual(70f, p.Elapsed(500f), 1e-3f);
+        }
+
+        [Test]
+        public void DoesNotFinishBeforeTheTargetIsKnown_AndFormatsTime()
+        {
+            var p = new SetPlan(1, 30f, 0f);
+            p.Tick(0, 0, 3f); p.Tick(0, 0, 4f);
+            Assert.AreEqual(SetPlan.Stage.Work, p.Current);
+            Assert.AreEqual("1:15", SetPlan.Clock(75.9f));
+        }
+
+        [Test]
+        public void HowTo_SaysWhereToStandAndTheSteps()
+        {
+            StringAssert.Contains("side-on", HudMath.HowTo("Squat (side-on)", new[] { "Stand tall", "Sit back" }));
+            StringAssert.Contains("Stand tall > Sit back", HudMath.HowTo("Squat", new[] { "Stand tall", "Sit back" }));
+        }
+    }
+
+    public class DemoFigureTests
+    {
+        [Test]
+        public void EveryExerciseHasADemoThatMoves()
+        {
+            Assert.AreEqual(13, DemoFigure.All.Count);
+            foreach (var id in DemoFigure.All.Keys)
+            {
+                var a = DemoFigure.Pose(id, 0f); var b = DemoFigure.Pose(id, 1f);
+                Assert.AreEqual(33, a.Length);
+                float moved = 0f;
+                foreach (var i in PoseMath.JointIndices) moved = Mathf.Max(moved, Mathf.Abs(a[i].x - b[i].x) + Mathf.Abs(a[i].y - b[i].y));
+                Assert.Greater(moved, 0.05f, id);
+            }
+            Assert.IsNull(DemoFigure.Pose("unknown", 0f));
+        }
+
+        [Test]
+        public void ElbowDemoBendsTheElbow_OnTheChosenSide()
+        {
+            float Angle(Lm[] l, int a, int b, int c) => PoseMath.Angle(l[a], l[b], l[c]).Value;
+            Assert.AreEqual(160f, Angle(DemoFigure.Pose("elbow_flexion", 0f), 11, 13, 15), 3f);
+            Assert.AreEqual(50f, Angle(DemoFigure.Pose("elbow_flexion", 1f), 11, 13, 15), 3f);
+            Assert.AreEqual(50f, Angle(DemoFigure.Pose("elbow_flexion", 1f, true), 12, 14, 16), 3f);
+        }
+    }
 }
