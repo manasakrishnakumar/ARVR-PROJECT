@@ -3,7 +3,8 @@ import { Link } from "react-router-dom";
 import RecommendationCard from "../components/RecommendationCard";
 import Scene3D, { SceneBoundary } from "../components/Avatar3D";
 import { useAuth } from "../context/AuthContext";
-import CoachBanner from "../components/CoachBanner";
+import { guestUnlockedLevel } from "../pose/levels";
+import LiveFeedback from "../components/LiveFeedback";
 import { withSide, type Side } from "../pose/coach";
 import { useExerciseStream } from "../hooks/useExerciseStream";
 import { useExercises } from "../hooks/useExercises";
@@ -19,6 +20,7 @@ import { hudText } from "../pose/xr";
 export default function Room3D() {
   const { exercises, loading } = useExercises();
   const { user } = useAuth();
+  const [serverUnlocked, setServerUnlocked] = useState(1);
   const [exerciseId, setExerciseId] = useState("elbow_flexion");
   const [level, setLevel] = useState(1);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -31,7 +33,7 @@ export default function Room3D() {
   // signed-in users start at the suggested level
   useEffect(() => {
     if (!user || s.mode !== "idle") return;
-    api.adaptationState(exerciseId).then((a) => setLevel(a.recommended_level)).catch(() => undefined);
+    api.adaptationState(exerciseId).then((a) => { setLevel(a.recommended_level); setServerUnlocked(a.unlocked_level ?? 1); }).catch(() => undefined);
   }, [user, exerciseId, s.mode]);
 
   // the virtual trainer loops the exercise's illustrative movement
@@ -95,7 +97,7 @@ export default function Room3D() {
         </label>
         <label>Level{" "}
           <select value={level} disabled={running} onChange={(e) => setLevel(Number(e.target.value))}>
-            {Object.keys(lv).map((l) => <option key={l} value={l}>Level {l}</option>)}
+            {Object.keys(lv).map((l) => { const locked = Number(l) > (user ? serverUnlocked : guestUnlockedLevel(exerciseId)); return <option key={l} value={l} disabled={locked}>Level {l}{locked ? " (locked)" : ""}</option>; })}
           </select>
         </label>
         <button className="primary" onClick={() => void s.startCamera()} disabled={running}>Start camera</button>
@@ -112,7 +114,7 @@ export default function Room3D() {
       </SceneBoundary>
 
       {exercise?.caution && <p className="notice error-banner">{exercise.caution}</p>}
-      <CoachBanner live={s.live} posture={s.posture} running={running} />
+      <LiveFeedback live={s.live} posture={s.posture} running={running} requiredFraction={exercise?.difficulty_levels[String(level)]?.range_fraction ?? 1} reps={s.reps} />
       <div className="stats-grid">
         <div className="card stat"><span className="muted">Repetitions</span><strong>{s.live?.counted_reps ?? 0}/{s.targetReps || "-"}</strong></div>
         <div className="card stat"><span className="muted">Phase</span><strong style={{ fontSize: "1.2rem", textTransform: "capitalize" }}>{s.live ? s.live.phase.replace("_", " ") : "waiting"}</strong></div>

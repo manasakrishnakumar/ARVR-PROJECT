@@ -45,7 +45,11 @@ namespace Arvr
         int sets = 1, restSeconds = 30, serverTarget;
         SetPlan plan;
         float holdSince = -1f;
-        string summary = "";
+        string summary = "", lastRep = "";
+        bool lastRepGood, sessionIsDemo = true;
+        int goodReps, badReps;
+        float moveProgress, requiredFraction = 0.6f;
+        GUIStyle verdictStyle;
         string coachLevel = "", coachText = "", posture = "";
         readonly Voice voice = new Voice();
         GUIStyle bannerStyle, panelStyle, endStyle;
@@ -115,7 +119,8 @@ namespace Arvr
             var ex = Current;
             if (ex == null) yield break;
             result = null; reps = 0; target = 0; calibratedText = ""; feedback = ""; phase = "waiting"; angle = float.NaN; coachLevel = coachText = posture = "";
-            plan = null; holdSince = -1f; summary = "";
+            plan = null; holdSince = -1f; summary = ""; lastRep = ""; goodReps = badReps = 0; moveProgress = 0f;
+            requiredFraction = level == 1 ? 0.6f : level == 2 ? 0.75f : 0.9f; // the levels' range fractions in the exercise definitions
             if (source == Source.LiveFromBrowser)
             {
                 if (string.IsNullOrWhiteSpace(roomCode)) { status = "Type the room code shown on the web app's 3D room page."; yield break; }
@@ -127,7 +132,8 @@ namespace Arvr
                 yield break;
             }
             status = "Creating session...";
-            bool synthetic = !UsesCamera || testPicture != null; // the demo and the slider are synthetic: always a demo session; a real camera is not
+            bool synthetic = !UsesCamera || testPicture != null;
+            sessionIsDemo = synthetic; // the demo and the slider are synthetic: always a demo session; a real camera is not
             yield return SessionApi.Create(backendUrl, ex.id, level, synthetic, s => session = s, sets);
             client = new AnalysisClient();
             var task = client.ConnectAsync(backendUrl, ex.id, level, session?.id, session?.ws_key, calibrate);
@@ -151,7 +157,10 @@ namespace Arvr
             client?.Dispose(); client = null;
             relay?.Dispose(); relay = null;
             onDevice?.Dispose(); onDevice = null;
+            var exercise = Current;
             if (session != null && reps > 0) yield return SessionApi.Complete(backendUrl, session.id, c => result = c);
+            // only real camera sessions that the backend judged correct count towards the next level
+            if (!sessionIsDemo && exercise != null && result?.recommendation != null && result.recommendation.passed) LevelLock.RecordPass(exercise.id, level);
             session = null;
             status = "Stopped.";
         }
@@ -184,7 +193,7 @@ namespace Arvr
             // the exercising joint is the middle landmark of the exercise's three; it is coloured by the counter phase
             int joint = sided.Length >= 2 && PoseMath.Index.TryGetValue(sided[1], out var li) ? li : -1;
             trainer.Highlight(joint, HudMath.Moving);
-            user.Highlight(joint, HudMath.PhaseColor(phase));
+            user.Highlight(joint, running && coachLevel != "" ? HudMath.CoachColor(posture != "" ? "warn" : coachLevel) : HudMath.PhaseColor(phase));
             if (!running) { user.SetVisible(false); return; }
 
             if (source == Source.LiveFromBrowser)
@@ -235,7 +244,8 @@ namespace Arvr
                 DrainClient();
                 return;
             }
-            float progress = source == Source.TrainerDemo ? PoseMath.Progress01(t) : manualProgress;
+            // the demo figure starts each set from the start position, so its first repetition is a whole one
+            float progress = source == Source.TrainerDemo ? PoseMath.Progress01(plan == null ? t : Working ? plan.InStage(Time.time) : 0f) : manualProgress;
             angle = ex.start_angle_deg + progress * (ex.target_angle_deg - ex.start_angle_deg);
             user.Apply(DemoFigure.Pose(ex.id, progress, rightSide) ?? PoseMath.Trainer(sided, ex.start_angle_deg, ex.target_angle_deg, Side, progress), 1.1f);
             if (client != null && Working && Time.time - lastSend >= 1f / sendHz) { lastSend = Time.time; client.Send(t, angle); }
@@ -252,11 +262,16 @@ namespace Arvr
                 else if (m.type == "calibrated") { calibratedText = $"Calibrated range: {m.start:F0}° to {m.target:F0}° (what you demonstrated, not a target)."; status = "Streaming to the backend."; }
                 else if (m.type == "state")
                 {
-                    phase = m.phase; reps = m.counted_reps; coachLevel = m.coach_level; coachText = m.coach_text;
+                    phase = m.phase; reps = m.counted_reps; coachLevel = m.coach_level; coachText = m.coach_text; moveProgress = m.calibrating ? 0f : m.progress;
                     holdSince = phase == "target" ? (holdSince < 0f ? Time.time : holdSince) : -1f;
                     if (voiceOn && coachLevel == "warn") voice.Say(coachText);
                 }
-                else if (m.type == "rep") { feedback = $"{m.label} ({m.score:F2}): {m.feedback}"; if (voiceOn) voice.Say(m.feedback); }
+                else if (m.type == "rep")
+                {
+                    lastRepGood = m.label == "acceptable"; if (lastRepGood) goodReps++; else badReps++;
+                    lastRep = (lastRepGood ? "\u2714 Repetition correct. " : "\u2716 Not correct. ") + m.feedback;
+                    feedback = ""; if (voiceOn) voice.Say(m.feedback);
+                }
                 else if (m.type == "error") status = m.detail;
             }
         }
@@ -272,8 +287,8 @@ namespace Arvr
                 int j = cs.Length >= 2 && PoseMath.Index.TryGetValue(cs[1], out var ji) ? ji : -1;
                 var guide = PoseMath.Trainer(cs, c.start_angle_deg, c.target_angle_deg, Side, PoseMath.Progress01(Time.time));
                 ArOverlay.Draw(new Rect(left, 0, Mathf.Max(1f, Screen.width - left), Screen.height), onDevice.View, onDevice.ViewVerticallyMirrored,
-                               onDevice.Latest, guide, j, HudMath.PhaseColor(phase));
-                Banner(new Rect(left + 12, 12, Mathf.Max(1f, Screen.width - left - 24), 44));
+                               onDevice.Latest, guide, j, HudMath.PhaseColor(phase), HudMath.CoachColor(posture != "" ? "warn" : coachLevel));
+                Banner(new Rect(left + 12, 12, Mathf.Max(1f, Screen.width - left - 24), 76));
             }
             GUILayout.BeginArea(new Rect(HudMath.PanelLeft, 12, HudMath.PanelWidth, Screen.height - 24), panelStyle);
             GUILayout.Label("ARVR Rehabilitation Room", titleStyle);
@@ -289,9 +304,21 @@ namespace Arvr
                 GUILayout.EndScrollView();
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("Level:");
-                for (int l = 1; l <= 3; l++) if (GUILayout.Toggle(level == l, l.ToString(), GUI.skin.button, GUILayout.Width(40))) level = l;
+                int open = ex != null ? LevelLock.Unlocked(ex.id) : 1;
+                if (level > open) level = open;
+                for (int l = 1; l <= 3; l++)
+                {
+                    GUI.enabled = l <= open;
+                    if (GUILayout.Toggle(level == l, l <= open ? l.ToString() : l + " locked", GUI.skin.button, GUILayout.Width(l <= open ? 40 : 70))) level = l;
+                    GUI.enabled = true;
+                }
                 calibrate = GUILayout.Toggle(calibrate, "Calibrate to my range");
                 GUILayout.EndHorizontal();
+                if (ex != null && LevelLock.Unlocked(ex.id) < 3)
+                {
+                    int next = LevelLock.Unlocked(ex.id);
+                    GUILayout.Label($"Level {next + 1} opens after {LevelLock.PassesNeeded} correct camera sessions at level {next} (done: {Mathf.Min(LevelLock.Passes(ex.id, next), LevelLock.PassesNeeded)}).");
+                }
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("Side:", GUILayout.Width(40));
                 if (GUILayout.Toggle(!rightSide, "Left", GUI.skin.button, GUILayout.Width(60))) rightSide = false;
@@ -326,7 +353,18 @@ namespace Arvr
                 var hold = holdSince >= 0f ? $"  ·  holding {Time.time - holdSince:F1} s" : "";
                 GUILayout.Label($"{plan.Headline(Time.time)}   Set {plan.Set} of {plan.Sets}  ·  time {SetPlan.Clock(plan.Elapsed(Time.time))}{hold}", pillStyle);
             }
-            if (running && Working) Banner(GUILayoutUtility.GetRect(1, 36, GUILayout.ExpandWidth(true)));
+            if (running && Working)
+            {
+                Banner(GUILayoutUtility.GetRect(1, 70, GUILayout.ExpandWidth(true)));
+                var meter = GUILayoutUtility.GetRect(1, 18, GUILayout.ExpandWidth(true));
+                float reach = HudMath.Reach(moveProgress, requiredFraction);
+                var old = GUI.color;
+                GUI.color = new Color(1, 1, 1, 0.18f); GUI.DrawTexture(meter, white);
+                GUI.color = HudMath.CoachColor(posture != "" ? "warn" : coachLevel); GUI.DrawTexture(new Rect(meter.x, meter.y, meter.width * reach, meter.height), white);
+                GUI.color = old; GUI.Label(meter, reach >= 1f ? "Target reached" : $"{reach * 100f:F0}% of the way to the target", pillStyle);
+            }
+            if (lastRep != "") { var old = GUI.color; GUI.color = lastRepGood ? HudMath.Target : HudMath.Warn; GUILayout.Label(lastRep, pillStyle); GUI.color = old; }
+            if (running) GUILayout.Label($"Correct: {goodReps}   Needs work: {badReps}", pillStyle);
             GUILayout.BeginHorizontal();
             GUILayout.Label($"{(plan != null ? plan.RepsThisSet(reps, target) : reps)} / {(target > 0 ? target.ToString() : "-")}", bigStyle, GUILayout.Width(150));
             var prev = GUI.color; GUI.color = HudMath.PhaseColor(phase);
@@ -358,7 +396,14 @@ namespace Arvr
             if (string.IsNullOrEmpty(text)) return;
             var was = GUI.color;
             GUI.color = HudMath.CoachColor(posture != "" ? "warn" : coachLevel); GUI.DrawTexture(r, white);
-            GUI.color = Color.white; GUI.Label(r, text, bannerStyle);
+            GUI.color = Color.white;
+            var level_ = posture != "" ? "warn" : coachLevel;
+            if (r.height >= 60f)
+            {
+                GUI.Label(new Rect(r.x, r.y + 2, r.width, r.height * 0.55f), HudMath.Verdict(level_), verdictStyle);
+                GUI.Label(new Rect(r.x, r.y + r.height * 0.52f, r.width, r.height * 0.46f), text, bannerStyle);
+            }
+            else GUI.Label(r, text, bannerStyle);
             GUI.color = was;
         }
 
@@ -374,6 +419,7 @@ namespace Arvr
             var panel = new Texture2D(1, 1); panel.SetPixel(0, 0, new Color(0.05f, 0.09f, 0.13f, 0.92f)); panel.Apply();
             panelStyle = new GUIStyle(GUI.skin.box) { padding = new RectOffset(12, 12, 8, 8) };
             panelStyle.normal.background = panel;
+            verdictStyle = new GUIStyle(bannerStyle) { fontSize = 28 };
             var red = new Texture2D(1, 1); red.SetPixel(0, 0, new Color(0.86f, 0.15f, 0.15f)); red.Apply();
             endStyle = new GUIStyle(GUI.skin.button) { fontSize = 15, fontStyle = FontStyle.Bold };
             endStyle.normal.background = endStyle.hover.background = endStyle.active.background = red;

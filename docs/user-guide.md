@@ -95,3 +95,10 @@ Record what you observe; this is the evidence the live camera path works for you
 ## Immersive AR (web)
 
 On the **AR overlay** page, **Place trainer in my room** puts a life-size demonstration trainer 2 metres ahead in your real room. It needs a device and browser with WebXR immersive AR (an ARCore-capable Android phone with Chrome) opening the app over **HTTPS** (see `docs/installation.md`, HTTPS). Laptops do not support it. Body tracking, counting and coaching are not available inside this mode. **Not tested on any AR device.**
+
+
+## Is it right? Live feedback and level locks (1 December 2026)
+
+- While you move, a large panel says **CORRECT**, **KEEP GOING**, **FIX THIS** or **CAN'T SEE YOU**, with one suggestion, a bar showing how far you are towards the target, whether the last repetition was correct and why not, and a count of correct and needs-work repetitions. The video border (web) or your figure and AR skeleton (Unity) take the same colour.
+- **Levels:** only level 1 is open at first. A level opens after the level below is done **correctly twice with the camera**: all planned repetitions, good form, enough reliably tracked repetitions and no pain of 4 or more. Demo and slider sessions do not count. Signed-in users' locks are kept by the server; guests' and Unity's are kept on that computer.
+- "Correct" means range, speed and visibility (plus the back-lean check). It is not a physiotherapist's judgement of form.

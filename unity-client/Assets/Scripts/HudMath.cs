@@ -25,6 +25,12 @@ namespace Arvr
             return dx * dx + dy * dy < 1e-12f ? -1f : Mathf.Atan2(Mathf.Abs(dx), dy) * Mathf.Rad2Deg;
         }
 
+        /// <summary>The big verdict word for a live cue level.</summary>
+        public static string Verdict(string level) => level == "good" ? "\u2714 CORRECT" : level == "go" ? "KEEP GOING" : level == "warn" ? "\u2716 FIX THIS" : "CAN'T SEE YOU";
+
+        /// <summary>How far into the needed range the movement is, 0 to 1 (progress is the share of the full range).</summary>
+        public static float Reach(float progress, float requiredFraction) => requiredFraction <= 0f ? 0f : Mathf.Clamp01(progress / requiredFraction);
+
         /// <summary>The movement as one line: where to stand, then the steps from the exercise definition.</summary>
         public static string HowTo(string name, string[] steps)
         {

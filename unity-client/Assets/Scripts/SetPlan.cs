@@ -34,6 +34,9 @@ namespace Arvr
             return length > 0f ? Mathf.Max(0, Mathf.CeilToInt(length - (now - since))) : 0;
         }
 
+        /// <summary>Seconds since the current stage began.</summary>
+        public float InStage(float now) => now - since;
+
         public float Elapsed(float now) => (ended >= 0f ? ended : now) - started;
         public int RepsThisSet(int countedReps, int targetReps) => Sets > 1 ? Mathf.Max(0, countedReps - (Set - 1) * targetReps) : countedReps;
         public static string Clock(float seconds) { int s = Mathf.Max(0, (int)seconds); return $"{s / 60}:{s % 60:00}"; }

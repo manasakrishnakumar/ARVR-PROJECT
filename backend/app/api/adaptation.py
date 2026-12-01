@@ -8,7 +8,7 @@ from app.api.deps import current_user, current_user_optional
 from app.database.db import AdaptiveDecision, User, get_db
 from app.exercises.library import get_exercise
 from app.personalization.controller import HistoryItem, RepObs, Recommendation, recommend, reset_to_default
-from app.services.adaptive_service import adaptive_config, latest_decision
+from app.services.adaptive_service import adaptive_config, latest_decision, unlocked_level
 
 router = APIRouter(prefix="/api/adaptation")
 
@@ -32,6 +32,7 @@ class StateOut(BaseModel):
     last_action: str | None = None
     last_reasons: list[str] = []
     last_at: datetime | None = None
+    unlocked_level: int = 1  # highest level that may be chosen; higher ones are earned by correct sessions
 
 
 def _levels(exercise_id: str) -> dict:
@@ -56,8 +57,9 @@ def state(exercise_id: str, user: User | None = Depends(current_user_optional), 
     default = min(max(adaptive_config().default_level, min(int(k) for k in levels)), max(int(k) for k in levels))
     last = latest_decision(db, user.id, exercise_id) if user else None
     if last is None:
-        return StateOut(exercise_id=exercise_id, recommended_level=default, source="default")
+        return StateOut(exercise_id=exercise_id, recommended_level=default, source="default", unlocked_level=default)
     return StateOut(exercise_id=exercise_id, recommended_level=last.to_level, source="history", last_action=last.action,
+                    unlocked_level=unlocked_level(db, user.id, exercise_id, default),
                     last_reasons=list(last.reasons or []), last_at=last.created_at)
 
 

@@ -109,3 +109,16 @@ kbd { font: inherit; font-size: .8rem; border: 1px solid var(--grid); border-bot
 button.end { background: #dc2626; color: #fff; border-color: #dc2626; font-weight: 700; padding-inline: 1.4rem; }
 button.end:disabled { opacity: 0.45; }
 .xr-overlay { position: fixed; left: 0; right: 0; bottom: 0; padding: 1rem; text-align: center; background: rgba(8, 18, 26, 0.75); color: #fff; }
+
+/* big live feedback */
+.feedback-panel { border-radius: 16px; padding: 0.9rem 1rem; margin: 0.75rem 0; color: #0b1620; text-align: center; border: 3px solid rgba(0,0,0,0.15); }
+.feedback-panel .verdict { font-size: 2.6rem; font-weight: 800; letter-spacing: 0.02em; line-height: 1.1; }
+.feedback-panel .suggestion { font-size: 1.5rem; font-weight: 700; margin: 0.25rem 0 0.6rem; }
+.reach { position: relative; height: 26px; border-radius: 13px; background: rgba(255,255,255,0.65); overflow: hidden; }
+.reach > div { height: 100%; background: rgba(11,22,32,0.35); transition: width 0.15s linear; }
+.reach > span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.9rem; font-weight: 700; }
+.lastrep { margin-top: 0.6rem; padding: 0.4rem 0.75rem; border-radius: 10px; font-weight: 700; background: #fff; }
+.lastrep.ok { color: #166534; } .lastrep.bad { color: #b91c1c; }
+.tally { margin-top: 0.4rem; font-size: 1.05rem; }
+.session .stage.fb-good { box-shadow: 0 0 0 6px #4ade80; } .session .stage.fb-go { box-shadow: 0 0 0 6px #fbbf24; }
+.session .stage.fb-warn { box-shadow: 0 0 0 6px #f87171; } .session .stage.fb-unknown { box-shadow: 0 0 0 6px #cbd5e1; }

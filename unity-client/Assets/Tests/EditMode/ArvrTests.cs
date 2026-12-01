@@ -422,4 +422,35 @@ namespace Arvr.Tests
             Assert.AreEqual(50f, Angle(DemoFigure.Pose("elbow_flexion", 1f, true), 12, 14, 16), 3f);
         }
     }
+
+    public class LevelAndVerdictTests
+    {
+        [Test]
+        public void LevelsOpenOneAtATimeAfterTwoCorrectSessions()
+        {
+            var passes = new System.Collections.Generic.Dictionary<int, int>();
+            System.Func<int, int> at = l => passes.TryGetValue(l, out var n) ? n : 0;
+            Assert.AreEqual(1, LevelLock.Unlocked(at));
+            passes[1] = 1; Assert.AreEqual(1, LevelLock.Unlocked(at));
+            passes[2] = 5; Assert.AreEqual(1, LevelLock.Unlocked(at)); // level 2 passes do not help while level 2 is closed
+            passes[1] = 2; Assert.AreEqual(3, LevelLock.Unlocked(at));
+            passes[2] = 0; Assert.AreEqual(2, LevelLock.Unlocked(at));
+        }
+
+        [Test]
+        public void Verdict_AndReach()
+        {
+            StringAssert.Contains("CORRECT", HudMath.Verdict("good"));
+            StringAssert.Contains("FIX", HudMath.Verdict("warn"));
+            Assert.AreEqual(0.5f, HudMath.Reach(0.3f, 0.6f), 1e-5f);
+            Assert.AreEqual(1f, HudMath.Reach(0.9f, 0.6f), 1e-5f);
+        }
+
+        [Test]
+        public void Recommendation_ReadsPassed()
+        {
+            var c = JsonUtility.FromJson<SessionApi.Completed>("{\"recommendation\":{\"action\":\"maintain\",\"passed\":true}}");
+            Assert.IsTrue(c.recommendation.passed);
+        }
+    }
 }

@@ -129,6 +129,7 @@ class Recommendation(BaseModel):
     reasons: list[str]
     metrics: SessionMetrics
     safety_note: str = SAFETY_NOTE
+    passed: bool = False  # done correctly: counts towards unlocking the next level
 
 
 def compute_metrics(reps: list[RepObs], target_reps: int) -> SessionMetrics:
@@ -244,7 +245,8 @@ def recommend(cfg: AdaptiveConfig, levels: dict[str, dict], current_level: int, 
     return Recommendation(
         action=action, current_level=current_level, next_level=next_level, target_reps=int(nxt["target_reps"]),
         range_fraction=float(nxt["range_fraction"]), min_rep_duration_s=float(nxt["min_rep_duration_s"]),
-        feedback_intensity=cfg.feedback_intensity.get(cls, "normal"), classification=cls, reasons=reasons, metrics=metrics)
+        feedback_intensity=cfg.feedback_intensity.get(cls, "normal"), classification=cls, reasons=reasons, metrics=metrics,
+        passed=cls == "good" and (pain is None or pain < cfg.pain.no_increase_at))
 
 
 def reset_to_default(cfg: AdaptiveConfig, levels: dict[str, dict]) -> Recommendation:

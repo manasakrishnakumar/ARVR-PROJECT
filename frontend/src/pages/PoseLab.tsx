@@ -11,7 +11,8 @@ import { AnalysisSocket, type RepMsg, type SocketStatus, type StateMsg } from ".
 import type { AdaptationState, CompleteOut, Exercise, SessionCreated, User } from "../types/api";
 
 type Mode = "idle" | "camera" | "demo";
-import CoachBanner from "../components/CoachBanner";
+import LiveFeedback from "../components/LiveFeedback";
+import { PASSES_NEEDED, guestUnlockedLevel, passes, recordSession } from "../pose/levels";
 import HowTo from "../components/HowTo";
 import { clock, repsThisSet, secondsLeft, startPlan, tickPlan, type Plan } from "../pose/setPlan";
 import { postureCue, withSide, type Side } from "../pose/coach";
@@ -85,6 +86,10 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
   const exercise = found ? withSide(found, side) : null;
   const levels = exercise ? Object.keys(exercise.difficulty_levels) : ["1"];
   const running = mode !== "idle";
+  const demoRef = useRef(false);
+  const [unlockTick, setUnlockTick] = useState(0);
+  // levels above the first are earned: from the server when signed in, from this browser for guests
+  const unlocked = user ? adaptive?.unlocked_level ?? 1 : guestUnlockedLevel(exerciseId);
 
   useEffect(() => { audioRef.current = audio; }, [audio]);
   useEffect(() => { if (user) setAudio(!!user.preferences?.audio_feedback); }, [user]); // spoken feedback default from settings
@@ -104,7 +109,9 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
     if (!s || repCountRef.current === 0) return; // nothing was exercised: leave no record
     setSaving(true);
     try {
-      setResult(await api.completeSession(s.id));
+      const done = await api.completeSession(s.id);
+      setResult(done);
+      if (done.session && !demoRef.current) { recordSession(done.session.exercise_id, done.session.difficulty, s.id, !!done.recommendation.passed); setUnlockTick((n) => n + 1); }
       setLastSessionId(s.id);
       onSessionSaved?.();
     } catch (e) {
@@ -151,6 +158,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
   };
 
   const openSession = async (isDemo: boolean) => {
+    demoRef.current = isDemo;
     exRef.current = exercise;
     t0Ref.current = performance.now();
     lastSendRef.current = 0;
@@ -189,7 +197,9 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
       if (ts <= lastTs) return;
       if (m === "camera" && (!video || video.readyState < 2)) return;
       lastTs = ts;
-      const frame = est.detect(video, ts);
+      // the synthetic figure starts each set from the start position, so its first repetition is a whole one
+      const plan0 = planRef.current;
+      const frame = est.detect(video, m === "demo" && plan0 ? (plan0.stage === "work" ? ts - plan0.since : 0) : ts);
       drawSkeleton(canvas, frame, m === "camera");
 
       // exercise angle -> backend (which owns counting and assessment)
@@ -303,7 +313,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
         </label>
         <label>Level{" "}
           <select value={difficulty} onChange={(e) => setDifficulty(Number(e.target.value))} disabled={running}>
-            {levels.map((l) => <option key={l} value={l}>Level {l}{adaptive && Number(l) === adaptive.recommended_level ? " (suggested)" : ""}</option>)}
+            {levels.map((l) => <option key={l} value={l} disabled={Number(l) > unlocked}>Level {l}{Number(l) > unlocked ? " (locked)" : adaptive && Number(l) === adaptive.recommended_level ? " (suggested)" : ""}</option>)}
           </select>
         </label>
         <label>Sets{" "}
@@ -328,6 +338,12 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
         </p>
       )}
       {!user && <p className="muted">Guest mode: level suggestions need an account, so the default level is used.</p>}
+      {unlocked < levels.length && (
+        <p className="muted" data-unlock={unlockTick}>
+          Level {unlocked + 1} is locked. Do level {unlocked} correctly {PASSES_NEEDED} times with the camera to open it: all repetitions done, good form,
+          and no pain of 4 or more{user ? "" : ` (so far ${Math.min(passes(exerciseId, unlocked), PASSES_NEEDED)} of ${PASSES_NEEDED})`}. Demo sessions do not count.
+        </p>
+      )}
       <div className="row">
         <button onClick={startCamera}>Start camera</button>
         <button onClick={startDemo}>Synthetic demo</button>
@@ -352,10 +368,11 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
           {view.hold > 0 && <span>Holding {view.hold.toFixed(1)} s</span>}
         </div>
       )}
-      <CoachBanner live={live} posture={posture} running={running && (!view || view.plan.stage === "work")} />
+      <LiveFeedback live={live} posture={posture} running={running && (!view || view.plan.stage === "work")}
+                    requiredFraction={exercise?.difficulty_levels[String(difficulty)]?.range_fraction ?? 1} reps={reps} />
 
       <div className="session">
-        <div className="stage">
+        <div className={`stage${running ? ` fb-${posture ? "warn" : live?.coach_level || "unknown"}` : ""}`}>
           <video ref={videoRef} className={mode === "camera" ? "mirror" : "hidden"} playsInline muted />
           <canvas ref={canvasRef} className="overlay" width={640} height={480} />
         </div>

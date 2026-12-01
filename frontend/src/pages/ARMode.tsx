@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import RecommendationCard from "../components/RecommendationCard";
-import CoachBanner from "../components/CoachBanner";
+import LiveFeedback from "../components/LiveFeedback";
 import ExerciseDemo from "../components/ExerciseDemo";
 import ImmersiveTrainer from "../components/ImmersiveTrainer";
 import { withSide, type Side } from "../pose/coach";
@@ -146,7 +146,7 @@ export default function ARMode() {
       </div>
       {exercise?.caution && <p className="notice error-banner">{exercise.caution}</p>}
       {s.error && <p className="error" role="alert">{s.error}</p>}
-      <CoachBanner live={s.live} posture={s.posture} running={running} />
+      <LiveFeedback live={s.live} posture={s.posture} running={running} requiredFraction={exercise?.difficulty_levels[String(1)]?.range_fraction ?? 1} reps={s.reps} />
       {!running && exercise && <div className="howto"><h3>How to do: {exercise.name}</h3><ExerciseDemo exercise={exercise} /></div>}
       {running && hint.text && <p className={hint.ok ? "ok" : "notice"} role="status" aria-live="polite"><strong>Setup:</strong> {hint.text}</p>}
       <div className="stage" ref={stageRef} style={{ maxWidth: 720 }}>

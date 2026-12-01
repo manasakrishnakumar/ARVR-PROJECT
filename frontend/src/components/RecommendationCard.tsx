@@ -1,3 +1,4 @@
+import { recordSession } from "../pose/levels";
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
 import type { CompleteOut } from "../types/api";
@@ -19,7 +20,9 @@ export default function RecommendationCard({ result: initial, sessionId }: { res
   useEffect(() => { setResult(initial); setSent(false); setPain(0); setNote(""); setErr(null); }, [initial]);
   const submit = async () => {
     if (!sessionId) return;
-    try { setResult(await api.checkin(sessionId, pain, note)); setSent(true); setErr(null); }
+    try { const updated = await api.checkin(sessionId, pain, note);
+ if (updated.session && !updated.session.is_demo) recordSession(updated.session.exercise_id, updated.session.difficulty, updated.session.id, !!updated.recommendation.passed);
+ setResult(updated); setSent(true); setErr(null); }
     catch (e) { setErr((e as Error).message); }
   };
   const r = result.recommendation;

@@ -11,7 +11,7 @@ from app.database.db import AdaptiveDecision, ExerciseSession, User, get_db
 from app.exercises.library import get_exercise
 from app.personalization.controller import HistoryItem, Recommendation, recommend
 from app.services.adaptive_service import (MAX_REPS_PER_SESSION, adaptive_config, add_repetition, history_for,
-                                           rep_observations)
+                                           rep_observations, unlocked_level)
 
 router = APIRouter(prefix="/api")
 
@@ -78,6 +78,8 @@ def create_session(body: SessionCreate, user: User | None = Depends(current_user
         raise HTTPException(404, f"Unknown exercise '{body.exercise_id}'")
     if str(body.difficulty) not in ex.difficulty_levels:
         raise HTTPException(422, f"Level {body.difficulty} is not defined for {ex.id}")
+    if user is not None and not body.is_demo and body.difficulty > unlocked_level(db, user.id, ex.id):
+        raise HTTPException(403, f"Level {body.difficulty} is locked: complete the level below correctly first.")
     s = ExerciseSession(user_id=user.id if user else None, exercise_id=ex.id, is_demo=body.is_demo,
                         difficulty=body.difficulty, sets=body.sets, ws_key=secrets.token_urlsafe(24))
     db.add(s)

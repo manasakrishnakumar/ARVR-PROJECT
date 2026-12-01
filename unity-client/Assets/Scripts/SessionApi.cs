@@ -11,7 +11,7 @@ namespace Arvr
     {
         [Serializable] public class Created { public string id, ws_key; }
         [Serializable] public class Metrics { public int counted_reps, target_reps, n_reps, n_reliable; public float quality, error_rate; }
-        [Serializable] public class Recommendation { public string action; public int current_level, next_level; public string[] reasons; public string safety_note; public Metrics metrics; }
+        [Serializable] public class Recommendation { public string action; public int current_level, next_level; public string[] reasons; public string safety_note; public Metrics metrics; public bool passed; }
         [Serializable] public class Completed { public Recommendation recommendation; public bool saved_to_history; }
 
         /// <summary>Guest sessions need no account. isDemo marks synthetic input so it never feeds a user's history.</summary>

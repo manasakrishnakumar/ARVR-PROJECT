@@ -49,6 +49,7 @@ export interface SessionMetrics {
 }
 
 export interface Recommendation {
+  passed?: boolean; // done correctly: counts towards unlocking the next level
   action: "increase" | "decrease" | "maintain" | "pause" | "reset";
   current_level: number;
   next_level: number;
@@ -63,12 +64,14 @@ export interface Recommendation {
 }
 
 export interface CompleteOut {
+  session?: { id: string; exercise_id: string; difficulty: number; is_demo: boolean };
   recommendation: Recommendation;
   history_used: boolean;
   saved_to_history: boolean;
 }
 
 export interface AdaptationState {
+  unlocked_level?: number;
   exercise_id: string;
   recommended_level: number;
   source: "history" | "default";

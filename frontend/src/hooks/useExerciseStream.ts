@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { postureCue } from "../pose/coach";
+import { recordSession } from "../pose/levels";
 import { isotropic, jointAngle, MIN_CONFIDENCE } from "../pose/angles";
 import { DemoEstimator } from "../pose/demo";
 import { MediaPipeEstimator } from "../pose/mediapipe";
@@ -36,6 +37,8 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
   const [repCount, setRepCount] = useState(0);
   const [poseWarn, setPoseWarn] = useState(false);
   const [posture, setPosture] = useState("");
+  const [reps, setReps] = useState<RepMsg[]>([]);
+  const demoRef = useRef(false);
   const [result, setResult] = useState<CompleteOut | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [calibrated, setCalibrated] = useState<{ start: number; target: number } | null>(null);
@@ -56,7 +59,11 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
     const s = sessionRef.current;
     sessionRef.current = null;
     if (!s || repsRef.current === 0) return;
-    try { setResult(await api.completeSession(s.id)); setSessionId(s.id); } catch (e) { setError(`Could not save the session: ${(e as Error).message}`); }
+    try {
+      const done = await api.completeSession(s.id);
+      if (done.session && !demoRef.current) recordSession(done.session.exercise_id, done.session.difficulty, s.id, !!done.recommendation.passed);
+      setResult(done); setSessionId(s.id);
+    } catch (e) { setError(`Could not save the session: ${(e as Error).message}`); }
   }, [stop]);
 
   useEffect(() => stop, [stop]);
@@ -64,6 +71,7 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
   const open = async (isDemo: boolean) => {
     if (!exercise) return;
     t0.current = performance.now(); lastSend.current = 0; repsRef.current = 0;
+    demoRef.current = isDemo; setReps([]);
     setRepCount(0); setLastRep(null); setResult(null); setSessionId(null); setCalibrated(null);
     sessionRef.current = await api.createSession(exercise.id, level, isDemo).catch(() => null); // the pose stream works without it
     const s = sessionRef.current;
@@ -71,7 +79,7 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
       if (m.type === "hello") setTargetReps(m.target_reps);
       else if (m.type === "calibrated") setCalibrated({ start: m.start, target: m.target });
       else if (m.type === "state") setLive(m);
-      else if (m.type === "rep") { repsRef.current += 1; setRepCount(repsRef.current); setLastRep(m); }
+      else if (m.type === "rep") { setReps((r) => [...r, m]); repsRef.current += 1; setRepCount(repsRef.current); setLastRep(m); }
     }, setSock, s ? { id: s.id, key: s.ws_key } : undefined, true); // the 3D room and AR pages always calibrate to the user's range
   };
 
@@ -121,6 +129,6 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
     }
   };
 
-  return { mode, error, sock, posture, live, targetReps, lastRep, repCount, poseWarn, result, sessionId, calibrated, landmarksRef, angleRef,
+  return { mode, error, sock, posture, reps, live, targetReps, lastRep, repCount, poseWarn, result, sessionId, calibrated, landmarksRef, angleRef,
            startCamera, startDemo, stopAndSave, minConfidence: MIN_CONFIDENCE };
 }

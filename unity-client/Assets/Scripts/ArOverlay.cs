@@ -10,7 +10,7 @@ namespace Arvr
         static readonly Color Skeleton = new Color(0.18f, 0.83f, 0.75f);
         static readonly Color GhostColor = new Color(0.98f, 0.75f, 0.14f, 0.55f);
 
-        public static void Draw(Rect area, Texture picture, bool verticallyMirrored, Lm[] user, Lm[] trainer, int joint, Color jointColor)
+        public static void Draw(Rect area, Texture picture, bool verticallyMirrored, Lm[] user, Lm[] trainer, int joint, Color jointColor, Color? skeletonColor = null)
         {
             var previous = GUI.color;
             GUI.color = Color.black; GUI.DrawTexture(area, Texture2D.whiteTexture);
@@ -27,7 +27,7 @@ namespace Arvr
             {
                 foreach (var b in PoseMath.Bones)
                     if (user[b[0]].v >= ArMath.MinVisibility && user[b[1]].v >= ArMath.MinVisibility)
-                        Line(ArMath.ToScreen(user[b[0]], r, true), ArMath.ToScreen(user[b[1]], r, true), Skeleton, 4f);
+                        Line(ArMath.ToScreen(user[b[0]], r, true), ArMath.ToScreen(user[b[1]], r, true), skeletonColor ?? Skeleton, 7f);
                 foreach (var i in PoseMath.JointIndices)
                     if (user[i].v >= ArMath.MinVisibility)
                         Dot(ArMath.ToScreen(user[i], r, true), i == joint ? 22f : 10f, i == joint ? jointColor : Color.white);

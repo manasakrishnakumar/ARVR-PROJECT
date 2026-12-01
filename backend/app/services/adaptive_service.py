@@ -28,6 +28,19 @@ def latest_decision(db: Session, user_id: str, exercise_id: str) -> AdaptiveDeci
                      .order_by(AdaptiveDecision.created_at.desc()).limit(1))
 
 
+def unlocked_level(db: Session, user_id: str, exercise_id: str, default: int = 1) -> int:
+    """The highest level the user has earned: raised only by an 'increase' decision (correct sessions in a row), since the last reset."""
+    rows = db.scalars(select(AdaptiveDecision).where(AdaptiveDecision.user_id == user_id, AdaptiveDecision.exercise_id == exercise_id)
+                      .order_by(AdaptiveDecision.created_at.desc()).limit(200)).all()
+    best = default
+    for r in rows:
+        if r.action == "reset":
+            break
+        if r.action == "increase":
+            best = max(best, r.to_level)
+    return best
+
+
 def rep_observations(session: ExerciseSession) -> list[RepObs]:
     return [RepObs(label=r.quality_label or "insufficient_data", score=r.quality_score, reliable=bool(r.reliable),
                    counted=bool(r.counted), peak_progress=float((r.features or {}).get("peak_progress", 0.0)))
