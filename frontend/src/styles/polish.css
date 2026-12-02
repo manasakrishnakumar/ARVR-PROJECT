@@ -122,3 +122,18 @@ button.end:disabled { opacity: 0.45; }
 .tally { margin-top: 0.4rem; font-size: 1.05rem; }
 .session .stage.fb-good { box-shadow: 0 0 0 6px #4ade80; } .session .stage.fb-go { box-shadow: 0 0 0 6px #fbbf24; }
 .session .stage.fb-warn { box-shadow: 0 0 0 6px #f87171; } .session .stage.fb-unknown { box-shadow: 0 0 0 6px #cbd5e1; }
+
+/* score and printable report */
+.score { margin-top: 0.3rem; font-size: 1.2rem; font-weight: 700; }
+.big-score { font-size: 1.8rem; color: #fbbf24; }
+@media print {
+  header, nav, footer, .banner, .no-print, .notice.error-banner { display: none !important; }
+  :root, body { background: #fff !important; color: #000 !important; }
+  .report, .report * { color: #000 !important; background: transparent !important; box-shadow: none !important; }
+  .report table { font-size: 10px; width: 100%; } .report th, .report td { border: 1px solid #999; }
+}
+
+/* exercise plan */
+.plan-list { list-style: none; padding: 0; }
+.plan-list li { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: space-between; align-items: center; padding: 0.75rem 1rem; margin: 0.4rem 0; border: 1px solid rgba(45,212,191,0.35); border-radius: 12px; }
+.plan-list li.done { background: rgba(74,222,128,0.15); }

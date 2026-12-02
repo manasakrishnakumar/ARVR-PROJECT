@@ -9,5 +9,6 @@ export default function SessionPage() {
   const [params] = useSearchParams();
   if (loading) return <p className="muted">Loading exercises...</p>;
   if (error) return <p className="error" role="alert">Could not load exercises: {error}</p>;
-  return <PoseLab exercises={exercises} user={user} initialExerciseId={params.get("exercise") ?? undefined} />;
+  const initial = { side: params.get("side"), level: Number(params.get("level")) || undefined, sets: Number(params.get("sets")) || undefined };
+  return <PoseLab exercises={exercises} user={user} initialExerciseId={params.get("exercise") ?? undefined} initial={initial} />;
 }

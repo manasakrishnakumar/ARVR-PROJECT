@@ -12,6 +12,8 @@ import type { AdaptationState, CompleteOut, Exercise, SessionCreated, User } fro
 
 type Mode = "idle" | "camera" | "demo";
 import LiveFeedback from "../components/LiveFeedback";
+import { correctCount, points, starText, stars } from "../pose/score";
+import { markDone } from "../pose/plan";
 import { PASSES_NEEDED, guestUnlockedLevel, passes, recordSession } from "../pose/levels";
 import HowTo from "../components/HowTo";
 import { clock, repsThisSet, secondsLeft, startPlan, tickPlan, type Plan } from "../pose/setPlan";
@@ -28,10 +30,11 @@ interface Props {
   exercises: Exercise[];
   user: User | null;
   initialExerciseId?: string;
+  initial?: { side?: string | null; level?: number; sets?: number }; // from the exercise plan
   onSessionSaved?: () => void;
 }
 
-export default function PoseLab({ exercises, user, initialExerciseId, onSessionSaved }: Props) {
+export default function PoseLab({ exercises, user, initialExerciseId, initial, onSessionSaved }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const estRef = useRef<PoseEstimator | null>(null);
@@ -50,7 +53,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
   const planRef = useRef<Plan | null>(null);
   const targetRef = useRef(0), countedRef = useRef(0), holdRef = useRef<number | null>(null);
   const finishRef = useRef<() => void>(() => {});
-  const [sets, setSets] = useState(1);
+  const [sets, setSets] = useState(Math.min(3, Math.max(1, initial?.sets || 1)));
   const [restS, setRestS] = useState(30);
   const [view, setView] = useState<{ plan: Plan; left: number; elapsed: number; hold: number } | null>(null);
   const [ended, setEnded] = useState<{ reps: number; seconds: number } | null>(null);
@@ -80,7 +83,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
   const [result, setResult] = useState<CompleteOut | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [side, setSide] = useState<Side>("LEFT");
+  const [side, setSide] = useState<Side>(initial?.side === "RIGHT" ? "RIGHT" : "LEFT");
   const [posture, setPosture] = useState("");
   const found = exercises.find((e) => e.id === exerciseId) ?? null;
   const exercise = found ? withSide(found, side) : null;
@@ -97,7 +100,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
   // signed-in users start at the level the adaptive controller suggested after their last session
   useEffect(() => {
     if (running) return;
-    if (!user) { setAdaptive(null); setDifficulty(1); return; }
+    if (!user) { setAdaptive(null); setDifficulty(exerciseId === initialExerciseId ? Math.min(initial?.level || 1, guestUnlockedLevel(exerciseId)) : 1); return; }
     api.adaptationState(exerciseId)
       .then((s) => { setAdaptive(s); setDifficulty(s.recommended_level); })
       .catch(() => setAdaptive(null));
@@ -111,7 +114,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
     try {
       const done = await api.completeSession(s.id);
       setResult(done);
-      if (done.session && !demoRef.current) { recordSession(done.session.exercise_id, done.session.difficulty, s.id, !!done.recommendation.passed); setUnlockTick((n) => n + 1); }
+      if (done.session && !demoRef.current) { markDone(done.session.exercise_id, side); recordSession(done.session.exercise_id, done.session.difficulty, s.id, !!done.recommendation.passed); setUnlockTick((n) => n + 1); }
       setLastSessionId(s.id);
       onSessionSaved?.();
     } catch (e) {
@@ -119,7 +122,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
     } finally {
       setSaving(false);
     }
-  }, [onSessionSaved]);
+  }, [onSessionSaved, side]);
 
   const stop = useCallback(() => {
     cancelAnimationFrame(rafRef.current);
@@ -167,7 +170,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
     setEnded(null);
     setReps([]); setFeedback(""); setLive(null); setResult(null); setCalibrated(null);
     // the session record lets the server save repetitions and later judge the session; the pose stream still works without it
-    sessionRef.current = await api.createSession(exerciseId, difficulty, isDemo, sets).catch(() => null);
+    sessionRef.current = await api.createSession(exerciseId, difficulty, isDemo, sets, side.toLowerCase()).catch(() => null);
     const s = sessionRef.current;
     sockRef.current = new AnalysisSocket(exerciseId, difficulty, (m) => {
       if (m.type === "hello") { targetRef.current = m.target_reps; setTargetReps(m.target_reps); }
@@ -389,6 +392,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, onSessionS
       {ended && !running && (
         <div className="howto" role="status">
           <h3>Session finished</h3>
+          <p className="score big-score"><span aria-label={`${stars(correctCount(reps), reps.length)} of 3 stars`}>{starText(stars(correctCount(reps), reps.length))}</span> {points(reps)} points</p>
           <p>{ended.reps} repetition{ended.reps === 1 ? "" : "s"} counted in {clock(ended.seconds)}. Choose an exercise and start again when you are ready.</p>
         </div>
       )}

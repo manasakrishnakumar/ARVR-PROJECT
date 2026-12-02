@@ -453,4 +453,17 @@ namespace Arvr.Tests
             Assert.IsTrue(c.recommendation.passed);
         }
     }
+
+    public class ScoreTests
+    {
+        [Test]
+        public void PointsHaveAStreakBonus_AndStarsFollowTheShareCorrect()
+        {
+            var s = new Score();
+            s.Add(true, true); s.Add(true, true); s.Add(false, true); s.Add(true, true); s.Add(false, false);
+            Assert.AreEqual(10 + 12 + 5 + 10, s.Points);
+            Assert.AreEqual(2, Score.Stars(s.Correct, s.Total));
+            Assert.AreEqual(0, Score.Stars(0, 0)); Assert.AreEqual(3, Score.Stars(5, 5)); Assert.AreEqual(1, Score.Stars(1, 5));
+        }
+    }
 }

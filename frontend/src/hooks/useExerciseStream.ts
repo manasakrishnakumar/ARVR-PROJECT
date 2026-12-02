@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { postureCue } from "../pose/coach";
 import { recordSession } from "../pose/levels";
+import { markDone } from "../pose/plan";
 import { isotropic, jointAngle, MIN_CONFIDENCE } from "../pose/angles";
 import { DemoEstimator } from "../pose/demo";
 import { MediaPipeEstimator } from "../pose/mediapipe";
@@ -39,6 +40,8 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
   const [posture, setPosture] = useState("");
   const [reps, setReps] = useState<RepMsg[]>([]);
   const demoRef = useRef(false);
+  const sideRef = useRef("LEFT");
+  sideRef.current = exercise?.landmarks[0]?.startsWith("RIGHT_") ? "RIGHT" : "LEFT";
   const [result, setResult] = useState<CompleteOut | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [calibrated, setCalibrated] = useState<{ start: number; target: number } | null>(null);
@@ -61,7 +64,7 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
     if (!s || repsRef.current === 0) return;
     try {
       const done = await api.completeSession(s.id);
-      if (done.session && !demoRef.current) recordSession(done.session.exercise_id, done.session.difficulty, s.id, !!done.recommendation.passed);
+      if (done.session && !demoRef.current) { markDone(done.session.exercise_id, sideRef.current); recordSession(done.session.exercise_id, done.session.difficulty, s.id, !!done.recommendation.passed); }
       setResult(done); setSessionId(s.id);
     } catch (e) { setError(`Could not save the session: ${(e as Error).message}`); }
   }, [stop]);
@@ -73,7 +76,7 @@ export function useExerciseStream(exercise: Exercise | null, level: number, vide
     t0.current = performance.now(); lastSend.current = 0; repsRef.current = 0;
     demoRef.current = isDemo; setReps([]);
     setRepCount(0); setLastRep(null); setResult(null); setSessionId(null); setCalibrated(null);
-    sessionRef.current = await api.createSession(exercise.id, level, isDemo).catch(() => null); // the pose stream works without it
+    sessionRef.current = await api.createSession(exercise.id, level, isDemo, 1, sideRef.current.toLowerCase()).catch(() => null); // the pose stream works without it
     const s = sessionRef.current;
     sockRef.current = new AnalysisSocket(exercise.id, level, (m) => {
       if (m.type === "hello") setTargetReps(m.target_reps);

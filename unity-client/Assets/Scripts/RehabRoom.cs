@@ -48,6 +48,7 @@ namespace Arvr
         string summary = "", lastRep = "";
         bool lastRepGood, sessionIsDemo = true;
         int goodReps, badReps;
+        Score score = new Score();
         float moveProgress, requiredFraction = 0.6f;
         GUIStyle verdictStyle;
         string coachLevel = "", coachText = "", posture = "";
@@ -119,7 +120,7 @@ namespace Arvr
             var ex = Current;
             if (ex == null) yield break;
             result = null; reps = 0; target = 0; calibratedText = ""; feedback = ""; phase = "waiting"; angle = float.NaN; coachLevel = coachText = posture = "";
-            plan = null; holdSince = -1f; summary = ""; lastRep = ""; goodReps = badReps = 0; moveProgress = 0f;
+            plan = null; holdSince = -1f; summary = ""; lastRep = ""; goodReps = badReps = 0; moveProgress = 0f; score = new Score();
             requiredFraction = level == 1 ? 0.6f : level == 2 ? 0.75f : 0.9f; // the levels' range fractions in the exercise definitions
             if (source == Source.LiveFromBrowser)
             {
@@ -134,7 +135,7 @@ namespace Arvr
             status = "Creating session...";
             bool synthetic = !UsesCamera || testPicture != null;
             sessionIsDemo = synthetic; // the demo and the slider are synthetic: always a demo session; a real camera is not
-            yield return SessionApi.Create(backendUrl, ex.id, level, synthetic, s => session = s, sets);
+            yield return SessionApi.Create(backendUrl, ex.id, level, synthetic, s => session = s, sets, Side.ToLowerInvariant());
             client = new AnalysisClient();
             var task = client.ConnectAsync(backendUrl, ex.id, level, session?.id, session?.ws_key, calibrate);
             while (!task.IsCompleted) yield return null;
@@ -152,7 +153,7 @@ namespace Arvr
 
         IEnumerator StopSession()
         {
-            if (plan != null) summary = $"Session finished: {reps} repetitions in {SetPlan.Clock(plan.Elapsed(Time.time))}.";
+            if (plan != null) summary = $"Session finished: {reps} reps in {SetPlan.Clock(plan.Elapsed(Time.time))}   {score.Summary}";
             running = false; holdSince = -1f;
             client?.Dispose(); client = null;
             relay?.Dispose(); relay = null;
@@ -269,6 +270,7 @@ namespace Arvr
                 else if (m.type == "rep")
                 {
                     lastRepGood = m.label == "acceptable"; if (lastRepGood) goodReps++; else badReps++;
+                    score.Add(lastRepGood, m.counted);
                     lastRep = (lastRepGood ? "\u2714 Repetition correct. " : "\u2716 Not correct. ") + m.feedback;
                     feedback = ""; if (voiceOn) voice.Say(m.feedback);
                 }
@@ -364,7 +366,7 @@ namespace Arvr
                 GUI.color = old; GUI.Label(meter, reach >= 1f ? "Target reached" : $"{reach * 100f:F0}% of the way to the target", pillStyle);
             }
             if (lastRep != "") { var old = GUI.color; GUI.color = lastRepGood ? HudMath.Target : HudMath.Warn; GUILayout.Label(lastRep, pillStyle); GUI.color = old; }
-            if (running) GUILayout.Label($"Correct: {goodReps}   Needs work: {badReps}", pillStyle);
+            if (running) GUILayout.Label($"Correct: {goodReps}   Needs work: {badReps}   {score.Summary}", pillStyle);
             GUILayout.BeginHorizontal();
             GUILayout.Label($"{(plan != null ? plan.RepsThisSet(reps, target) : reps)} / {(target > 0 ? target.ToString() : "-")}", bigStyle, GUILayout.Width(150));
             var prev = GUI.color; GUI.color = HudMath.PhaseColor(phase);

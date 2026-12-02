@@ -102,3 +102,11 @@ On the **AR overlay** page, **Place trainer in my room** puts a life-size demons
 - While you move, a large panel says **CORRECT**, **KEEP GOING**, **FIX THIS** or **CAN'T SEE YOU**, with one suggestion, a bar showing how far you are towards the target, whether the last repetition was correct and why not, and a count of correct and needs-work repetitions. The video border (web) or your figure and AR skeleton (Unity) take the same colour.
 - **Levels:** only level 1 is open at first. A level opens after the level below is done **correctly twice with the camera**: all planned repetitions, good form, enough reliably tracked repetitions and no pain of 4 or more. Demo and slider sessions do not count. Signed-in users' locks are kept by the server; guests' and Unity's are kept on that computer.
 - "Correct" means range, speed and visibility (plus the back-lean check). It is not a physiotherapist's judgement of form.
+
+
+## Score, progress report, range tracker and plan (2 December 2026)
+
+- **Score and stars:** correct repetitions earn 10 points (+2 when correct in a row), other counted ones 5. Stars: 90% correct = 3, 60% = 2, at least one = 1. It is a game, not a health measure.
+- **Progress report** (signed in): Dashboard > **Progress report (PDF)** > **Save as PDF / print**. Camera sessions only.
+- **Range of motion and left/right comparison:** in the report; do the same exercise on both sides, filmed the same way, to compare.
+- **My plan:** choose exercises, side, level and sets for each day; they are ticked after a camera session. The daily reminder works only while the app is open.

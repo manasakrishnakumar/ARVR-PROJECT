@@ -15,9 +15,9 @@ namespace Arvr
         [Serializable] public class Completed { public Recommendation recommendation; public bool saved_to_history; }
 
         /// <summary>Guest sessions need no account. isDemo marks synthetic input so it never feeds a user's history.</summary>
-        public static IEnumerator Create(string baseUrl, string exerciseId, int level, bool isDemo, Action<Created> done, int sets = 1)
+        public static IEnumerator Create(string baseUrl, string exerciseId, int level, bool isDemo, Action<Created> done, int sets = 1, string side = "left")
         {
-            var body = $"{{\"exercise_id\":\"{exerciseId}\",\"difficulty\":{level},\"is_demo\":{(isDemo ? "true" : "false")},\"sets\":{sets}}}";
+            var body = $"{{\"exercise_id\":\"{exerciseId}\",\"difficulty\":{level},\"is_demo\":{(isDemo ? "true" : "false")},\"sets\":{sets},\"side\":\"{side}\"}}";
             using (var req = Post(baseUrl + "/api/sessions", body))
             {
                 yield return req.SendWebRequest();

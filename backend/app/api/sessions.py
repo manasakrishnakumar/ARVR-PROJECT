@@ -1,3 +1,4 @@
+from typing import Literal
 import secrets
 from datetime import datetime, timezone
 
@@ -21,6 +22,7 @@ class SessionCreate(BaseModel):
     is_demo: bool = False
     difficulty: int = Field(default=1, ge=1, le=5)
     sets: int = Field(default=1, ge=1, le=5)
+    side: Literal["left", "right"] = "left"
 
 
 class SessionOut(BaseModel):
@@ -29,6 +31,7 @@ class SessionOut(BaseModel):
     is_demo: bool
     difficulty: int
     sets: int = 1
+    side: str = "left"
     started_at: datetime
     ended_at: datetime | None
     summary: dict
@@ -81,7 +84,7 @@ def create_session(body: SessionCreate, user: User | None = Depends(current_user
     if user is not None and not body.is_demo and body.difficulty > unlocked_level(db, user.id, ex.id):
         raise HTTPException(403, f"Level {body.difficulty} is locked: complete the level below correctly first.")
     s = ExerciseSession(user_id=user.id if user else None, exercise_id=ex.id, is_demo=body.is_demo,
-                        difficulty=body.difficulty, sets=body.sets, ws_key=secrets.token_urlsafe(24))
+                        difficulty=body.difficulty, sets=body.sets, side=body.side, ws_key=secrets.token_urlsafe(24))
     db.add(s)
     db.commit()
     return SessionCreated(**SessionOut.model_validate(s).model_dump(), ws_key=s.ws_key)  # type: ignore[arg-type]

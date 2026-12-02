@@ -86,7 +86,8 @@ def progress(exercise_id: str | None = None, include_demo: bool = False, date_fr
         points.append({"session_id": s.id, "exercise_id": s.exercise_id, "started_at": s.started_at, "is_demo": s.is_demo,
                        "level": s.difficulty, "counted_reps": m.get("counted_reps"), "target_reps": m.get("target_reps"),
                        "quality": m.get("quality"), "error_rate": m.get("error_rate"), "duration_s": _duration(s),
-                       "mean_rom_deg": _mean_rom(s), "classification": (s.summary or {}).get("classification"),
+                       "mean_rom_deg": _mean_rom(s), "pain": s.pain, "side": s.side or "left", "total_reps": len(s.repetitions),
+                       "correct_reps": sum(r.quality_label == "acceptable" for r in s.repetitions), "classification": (s.summary or {}).get("classification"),
                        "action": d.action if d else None, "next_level": d.to_level if d else None})
     return {"points": points, "note": LABEL_NOTE}
 

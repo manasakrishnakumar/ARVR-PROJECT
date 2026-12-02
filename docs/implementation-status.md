@@ -129,7 +129,7 @@
 - [x] **Printable session report** (print stylesheet, "Print or save as PDF"), pain and note shown on the summary.
 - [x] **Three more exercises** (hip abduction, hip flexion, seated knee extension; 9 in total) and a synthetic demo that can play any exercise; 10 backend tests. The synthetic training dataset is pinned to the original six exercises so earlier results stay reproducible. New exercise ranges are placeholders, checked only with synthetic movements.
 - [x] **General API rate limiting** (300/min per address).
-- [x] Tests now: 225 backend + 114 frontend + 49 Unity edit-mode (388); the frontend builds.
+- [x] Tests now: 226 backend + 122 frontend + 50 Unity edit-mode (398); the frontend builds.
 
 ## Phase 9b - Performance measurement and thesis draft
 - [x] `python -m app.ml.cli perf`: backend analysis cost (about 4 microseconds per angle sample) and WebSocket round trip (mean 0.76 ms, p99 1.5 ms) measured and written to `docs/results/performance.json`, shown on the Research page. In-process test client on one computer: excludes the network and the browser's pose estimation, which need a camera and were **not measured**. 1 backend test, 1 frontend test.
@@ -165,3 +165,4 @@ Tested immersive VR (no headset), real-camera/phone verification of the AR page,
 - [x] **Sets, timers, how-to demonstrations, End session** (1 Dec 2026): sessions store planned `sets` (completion counts all of them); web (`pose/setPlan.ts`, `ExerciseDemo`, `HowTo`) and Unity (`SetPlan.cs`, `DemoFigure.cs`). Run end to end: web squat 2 sets (10 reps, 15 s rest) and Unity elbow, squat and lunge demos through countdown, set, rest, set, finished. Tests: 223 backend, 111 frontend, 46 Unity.
 - [x] **Immersive AR trainer (WebXR)** written (`ImmersiveTrainer`, `figure3d.ts`). [ ] NOT tested: no AR-capable device; the laptop correctly shows it as unavailable.
 - [x] **Clear live feedback and level locks** (1 Dec 2026): verdict panel with suggestion, range meter, last-repetition result and tally (`LiveFeedback.tsx`, Unity HUD); level n+1 opens after two correct non-demo sessions (`passed` in the recommendation; server enforces for signed-in users, `LevelLock`/`levels.ts` for guests and Unity). The synthetic demo now starts each set from the start position. Checked with synthetic movement in both apps. [ ] Not checked: unlocking with a real person on camera.
+- [x] **Game score, progress report, range-of-motion tracker, left/right comparison, daily plan with reminder** (2 Dec 2026): `pose/score.ts` and `Score.cs`, `/report`, `RangeTracker`, `/plan`; sessions now store the side. Report layout tested with made-up rows in a component test; [ ] not checked with a real signed-in person's sessions or printed to PDF.

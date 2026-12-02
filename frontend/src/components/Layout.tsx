@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import ErrorBoundary from "./ErrorBoundary";
+import Reminder from "./Reminder";
 import { useAuth } from "../context/AuthContext";
 import { api } from "../services/api";
 import { applyPrefs, loadPrefs, savePrefs, type DisplayPrefs } from "../a11y";
@@ -46,6 +47,7 @@ export default function Layout() {
       </header>
       <div className="notice banner" role="note">{disclaimer}</div>
       {backendDown && <div className="notice error-banner" role="alert">Cannot reach the backend. Start it (see README) and reload.</div>}
+      <Reminder />
       <main id="main" className="page"><ErrorBoundary key={pathname}><Outlet /></ErrorBoundary></main>
       <footer className="footer muted">
         Camera processing happens locally in your browser. No video is uploaded or stored. Scores are experimental system

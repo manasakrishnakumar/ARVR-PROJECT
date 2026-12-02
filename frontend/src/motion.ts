@@ -27,6 +27,6 @@ export const nextTheme = (t: ThemeChoice): ThemeChoice => (t === "auto" ? "light
 
 /** The pages, shared by the top bar and the command palette. */
 export const NAV_LINKS: [string, string][] = [
-  ["/", "Home"], ["/exercises", "Exercises"], ["/session", "Live session"], ["/analysis", "Pose analysis"], ["/room", "3D room"], ["/ar", "AR overlay"], ["/dashboard", "Dashboard"],
+  ["/", "Home"], ["/exercises", "Exercises"], ["/session", "Live session"], ["/plan", "My plan"], ["/analysis", "Pose analysis"], ["/room", "3D room"], ["/ar", "AR overlay"], ["/dashboard", "Dashboard"],
   ["/research", "Research"], ["/collect", "Record data"], ["/settings", "Settings & privacy"],
 ];

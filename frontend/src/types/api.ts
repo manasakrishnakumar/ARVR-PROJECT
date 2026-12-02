@@ -81,6 +81,7 @@ export interface AdaptationState {
 }
 
 export interface ProgressPoint {
+  pain?: number | null; total_reps?: number; correct_reps?: number; side?: string;
   session_id: string;
   exercise_id: string;
   started_at: string;

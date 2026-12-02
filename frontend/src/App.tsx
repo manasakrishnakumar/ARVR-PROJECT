@@ -4,11 +4,13 @@ import Layout from "./components/Layout";
 import AccountPage from "./pages/AccountPage";
 import Landing from "./pages/Landing";
 import Library from "./pages/Library";
+import PlanPage from "./pages/PlanPage";
 import NotFound from "./pages/NotFound";
 import Settings from "./pages/Settings";
 
 // heavy pages (charts, pose estimation) load on demand so the landing page stays light
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const ProgressReport = lazy(() => import("./pages/ProgressReport"));
 const Research = lazy(() => import("./pages/Research"));
 const SessionPage = lazy(() => import("./pages/SessionPage"));
 const PoseAnalysis = lazy(() => import("./pages/PoseAnalysis"));
@@ -32,6 +34,8 @@ export default function App() {
         <Route path="ar" element={wait(<ARMode />)} />
         <Route path="sessions/:id" element={wait(<SessionSummary />)} />
         <Route path="dashboard" element={wait(<Dashboard />)} />
+        <Route path="report" element={wait(<ProgressReport />)} />
+        <Route path="plan" element={<PlanPage />} />
         <Route path="research" element={wait(<Research />)} />
         <Route path="settings" element={<Settings />} />
         <Route path="account" element={<AccountPage />} />

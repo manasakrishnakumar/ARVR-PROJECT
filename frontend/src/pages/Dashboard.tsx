@@ -81,6 +81,7 @@ export default function Dashboard() {
   return (
     <>
       <h1>Your dashboard</h1>
+      <p><Link className="btn primary" to="/report">Progress report (PDF)</Link></p>
       <p className="muted">All scores are experimental system metrics from a research prototype, not validated medical outcomes.</p>
 
       <section className="card filters" aria-label="Filters">

@@ -358,6 +358,13 @@ bullets([
     "Level 2 and level 3 are locked until the level below has been done correctly twice with the camera (all repetitions, good form, reliable tracking, pain below 4); demonstration sessions do not count.",
     "Checked with synthetic movement on 1 December 2026; unlocking by a real person on camera has not been tested.",
 ])
+h2("Motivation, Reporting and Planning")
+bullets([
+    "A game score with stars rewards correct repetitions; it is not a health measure.",
+    "Signed-in users can save a progress report as PDF: per-exercise summary, range of motion over time, left and right comparison, session list and pain.",
+    "A daily exercise plan lists exercises, side, level and sets, ticks them after a camera session and shows a reminder while the app is open.",
+    "These were checked by automated tests; the report has not been tried with a real person's saved sessions.",
+])
 h2("Code Structure")
 table(["File (unity-client/Assets)", "Role"], [
     ["Scripts/RehabRoom.cs", "Scene controller: builds the room, runs sessions, draws the HUD (about 200 lines)"],
@@ -381,7 +388,7 @@ bullets([
 ])
 note("**Verification status.** Earlier in the project the Unity client compiled with no errors, 15 edit-mode tests passed, a Windows player was built and ran, and the synthetic demo was "
      "run by hand in Play mode against the live backend (repetitions counted, feedback and suggestion shown). The newer HUD (big counter, phase pill, progress bar), the joint highlight, the torso "
-     "block and the floor grid were added afterwards. On 30 November 2026 the project compiled and all 49 edit-mode tests passed in batch mode (including those for the HUD helpers, AR geometry, live coach, side choice and the on-device pose feature). On the same day the room was run in Play mode through an editor script (Arvr.Editor.CaptureRoom) against the live backend, and the figure below is that Game-view capture: trainer demo, repetition counter, phase label, progress bar, torso and highlighted joint.")
+     "block and the floor grid were added afterwards. On 30 November 2026 the project compiled and all 50 edit-mode tests passed in batch mode (including those for the HUD helpers, AR geometry, live coach, side choice and the on-device pose feature). On the same day the room was run in Play mode through an editor script (Arvr.Editor.CaptureRoom) against the live backend, and the figure below is that Game-view capture: trainer demo, repetition counter, phase label, progress bar, torso and highlighted joint.")
 figure_missing = not (SHOTS / "unity-room.png").exists()
 if figure_missing:
     note("**Figure to add:** a Game-view screenshot of the Unity room in Play mode (trainer in amber, user in teal, HUD on the left). Capture it after the first Play run and insert it here.")
@@ -641,7 +648,7 @@ table(["Suite", "Scope", "Result"], [
     ["Frontend (vitest)", "pose guidance, WebXR helper, display options, components, pages, interactive features", f"{n_front} passed"],
     ["Type check (tsc)", "TypeScript strict check of the frontend", "clean" if tsc_ok else "not verified"],
     ["Production build (vite)", "bundle the frontend", "OK" if build_ok else "not verified"],
-    ["Unity (edit mode)", "pose maths, trainer poses, message and relay parsing, HUD helpers", "49 passed (HUD, AR geometry, coach, sets, demonstrations, level locks, on-device pose)"],
+    ["Unity (edit mode)", "pose maths, trainer poses, message and relay parsing, HUD helpers", "50 passed (HUD, AR geometry, coach, sets, demonstrations, level locks, on-device pose)"],
 ], [1.5, 3.5, 1.3])
 para("What tests cannot cover (a real camera, lighting, bodies, phones, headsets) is listed in docs/limitations-and-safety.md with a manual test protocol.")
 
@@ -718,7 +725,7 @@ table(["Check", "Result"], [
     ["Frontend tests", f"{n_front} passed"],
     ["TypeScript check", "clean" if tsc_ok else "not verified"],
     ["Frontend production build", "OK" if build_ok else "not verified"],
-    ["Unity compile and tests", "Compiled; 49/49 edit-mode tests passed; all 13 exercises run in Play mode (30 Nov 2026)"],
+    ["Unity compile and tests", "Compiled; 50/50 edit-mode tests passed; all 13 exercises run in Play mode (30 Nov 2026)"],
     ["Pages opened and checked in a browser", "Home, Exercises, Live session, Pose analysis, AR overlay, 3D room, Research, Record data, Settings, Dashboard"],
     ["Interactive features checked in a browser", "Home demo counted a repetition; Ctrl+K palette navigated to the Dashboard"],
 ], [2.6, 3.7])
