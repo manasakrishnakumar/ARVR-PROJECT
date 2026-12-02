@@ -57,3 +57,21 @@ See `docs/implementation-status.md` (Unity section) for what was verified and wh
 - **AR camera** (fifth mode): the webcam picture, mirrored, with your skeleton, a see-through trainer fitted to your shoulders and torso, the coloured exercising joint and the live coach. Screen-space AR guided by pose estimation (no ARCore / AR Foundation). Checked on a dataset still picture and that the webcam opens; not yet checked with a person exercising in front of the camera.
 
 - **1 Dec 2026:** sets (1-3) with rest, countdown, session and hold timers, red **End session** button, finished summary, how-to text, demonstration trainer for all 13 exercises (`DemoFigure.cs`), menu **ARVR > Play demo** (`Editor/PlayDemo.cs`; set `ARVR_DEMO_DIR` to save a picture of each stage).
+
+
+## Using your VR headset (written 2 December 2026, NOT yet tried on a headset)
+
+**Unity (headset connected to this PC: Meta Quest with Link / Air Link, or SteamVR, or Windows Mixed Reality)**
+1. Connect the headset and make its software the active OpenXR runtime (Meta Quest Link app: Settings > General > OpenXR runtime; SteamVR: Settings > OpenXR).
+2. Start the backend (`start-demo.bat`). Open `unity-client`, then menu **ARVR > Enable VR (headset on this PC)** (once).
+3. Open the `RehabRoom` scene and press **Play**. Put on the headset: you stand facing the two figures with a panel above them.
+4. Controls: **right trigger or A** start / end; **B** next exercise; **left trigger or X** switch side.
+5. Body tracking still needs the webcam on the PC; a headset does not track your legs. For a VR demonstration use **Trainer demo**.
+6. **ARVR > Disable VR** returns to desktop only.
+
+**Web 3D room**
+- With a PC headset, open http://localhost:5173/room in Chrome or Edge and press **Enter VR**.
+- From a standalone headset's own browser the laptop must be reached over **HTTPS** (see `docs/installation.md`).
+- Controls: **trigger** start / end the demo; **grip** next exercise.
+
+A standalone Quest app (without a PC) is not built; it needs Unity's Android Build Support.

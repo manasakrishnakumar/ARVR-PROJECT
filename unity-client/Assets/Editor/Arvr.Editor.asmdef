@@ -1,7 +1,7 @@
 {
   "name": "Arvr.Editor",
   "rootNamespace": "Arvr.EditorTools",
-  "references": [ "Arvr.Runtime", "Unity.InferenceEngine" ],
+  "references": [ "Arvr.Runtime", "Unity.InferenceEngine", "Unity.XR.Management", "Unity.XR.Management.Editor", "Unity.XR.OpenXR" ],
   "includePlatforms": [ "Editor" ],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

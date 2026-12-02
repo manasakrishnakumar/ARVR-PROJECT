@@ -49,6 +49,7 @@ namespace Arvr
         bool lastRepGood, sessionIsDemo = true;
         int goodReps, badReps;
         Score score = new Score();
+        VrRig vr;
         float moveProgress, requiredFraction = 0.6f;
         GUIStyle verdictStyle;
         string coachLevel = "", coachText = "", posture = "";
@@ -64,6 +65,8 @@ namespace Arvr
         IEnumerator Start()
         {
             BuildRoom();
+            vr = new VrRig();
+            if (XrStatus.Active) VrRig.UseFloorTracking();
             trainer = new LandmarkFigure("Trainer", new Color(0.98f, 0.75f, 0.14f));
             user = new LandmarkFigure("You", new Color(0.18f, 0.83f, 0.75f));
             yield return ExerciseApi.Load(backendUrl, e => exercises = e);
@@ -182,9 +185,34 @@ namespace Arvr
             cam.projectionMatrix = m;
         }
 
+        /// <summary>In a headset: the camera follows the head, the panel in the room shows the session and the controllers drive it.</summary>
+        void UpdateVr()
+        {
+            if (vr == null) return;
+            bool show = XrStatus.Active || VrRig.Preview;
+            var ex = Current;
+            if (XrStatus.Active)
+            {
+                VrRig.FollowHead(Camera.main);
+                vr.Read(out var toggle, out var nextExercise, out var switchSide);
+                if (toggle) StartCoroutine(running ? StopSession() : StartSession());
+                if (!running && nextExercise && exercises.Length > 0) exerciseIndex = (exerciseIndex + 1) % exercises.Length;
+                if (!running && switchSide) rightSide = !rightSide;
+            }
+            if (!show || ex == null) { vr.Show(false, "", "", Color.white); return; }
+            var cue = posture != "" ? "warn" : coachLevel;
+            if (!running)
+                vr.Show(true, ex.name, $"{Side.ToLowerInvariant()} side, level {level}. Copy the yellow trainer.\n{summary}\nRight trigger: start   B: next exercise   Left trigger: side", HudMath.Unknown);
+            else if (plan != null && !Working)
+                vr.Show(true, plan.Headline(Time.time), $"Set {plan.Set} of {plan.Sets}   {score.Summary}\nRight trigger: end session", HudMath.Moving);
+            else
+                vr.Show(true, HudMath.Verdict(cue), $"{(posture != "" ? posture : coachText)}\nReps {(plan != null ? plan.RepsThisSet(reps, target) : reps)} / {target}   {score.Summary}\n{lastRep}\nRight trigger: end session", HudMath.CoachColor(cue));
+        }
+
         void Update()
         {
             FrameCamera();
+            UpdateVr();
             var ex = Current;
             if (ex == null) return;
             // the trainer always shows the exercise's illustrative movement

@@ -466,4 +466,14 @@ namespace Arvr.Tests
             Assert.AreEqual(0, Score.Stars(0, 0)); Assert.AreEqual(3, Score.Stars(5, 5)); Assert.AreEqual(1, Score.Stars(1, 5));
         }
     }
+
+    public class VrTests
+    {
+        [Test]
+        public void ButtonPress_CountsOnceUntilReleased()
+        {
+            var p = new VrRig.Press();
+            Assert.IsFalse(p.Edge(false)); Assert.IsTrue(p.Edge(true)); Assert.IsFalse(p.Edge(true)); Assert.IsFalse(p.Edge(false)); Assert.IsTrue(p.Edge(true));
+        }
+    }
 }

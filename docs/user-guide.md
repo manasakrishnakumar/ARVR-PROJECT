@@ -110,3 +110,21 @@ On the **AR overlay** page, **Place trainer in my room** puts a life-size demons
 - **Progress report** (signed in): Dashboard > **Progress report (PDF)** > **Save as PDF / print**. Camera sessions only.
 - **Range of motion and left/right comparison:** in the report; do the same exercise on both sides, filmed the same way, to compare.
 - **My plan:** choose exercises, side, level and sets for each day; they are ticked after a camera session. The daily reminder works only while the app is open.
+
+
+## Using your VR headset (written 2 December 2026, NOT yet tried on a headset)
+
+**Unity (headset connected to this PC: Meta Quest with Link / Air Link, or SteamVR, or Windows Mixed Reality)**
+1. Connect the headset and make its software the active OpenXR runtime (Meta Quest Link app: Settings > General > OpenXR runtime; SteamVR: Settings > OpenXR).
+2. Start the backend (`start-demo.bat`). Open `unity-client`, then menu **ARVR > Enable VR (headset on this PC)** (once).
+3. Open the `RehabRoom` scene and press **Play**. Put on the headset: you stand facing the two figures with a panel above them.
+4. Controls: **right trigger or A** start / end; **B** next exercise; **left trigger or X** switch side.
+5. Body tracking still needs the webcam on the PC; a headset does not track your legs. For a VR demonstration use **Trainer demo**.
+6. **ARVR > Disable VR** returns to desktop only.
+
+**Web 3D room**
+- With a PC headset, open http://localhost:5173/room in Chrome or Edge and press **Enter VR**.
+- From a standalone headset's own browser the laptop must be reached over **HTTPS** (see `docs/installation.md`).
+- Controls: **trigger** start / end the demo; **grip** next exercise.
+
+A standalone Quest app (without a PC) is not built; it needs Unity's Android Build Support.

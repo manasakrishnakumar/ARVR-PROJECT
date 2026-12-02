@@ -4,6 +4,8 @@ import RecommendationCard from "../components/RecommendationCard";
 import Scene3D, { SceneBoundary } from "../components/Avatar3D";
 import { useAuth } from "../context/AuthContext";
 import { guestUnlockedLevel } from "../pose/levels";
+import { demoLandmarks } from "../pose/demoLandmarks";
+import { vrHud, type VrHud } from "../pose/vrHud";
 import LiveFeedback from "../components/LiveFeedback";
 import { withSide, type Side } from "../pose/coach";
 import { useExerciseStream } from "../hooks/useExerciseStream";
@@ -13,7 +15,6 @@ import { trainerPose, trainerProgress } from "../pose/trainer";
 import { buildRelayFrame, newRoomCode, RelayPublisher } from "../services/relay";
 import type { Landmark } from "../pose/types";
 import { repCue, speak } from "../pose/speech";
-import { hudText } from "../pose/xr";
 
 /** Desktop 3D rehabilitation room: a virtual trainer demonstrates the movement beside an avatar that mirrors you.
  *  Works in any browser without a headset. The pose pipeline is independent of the 3D scene: if 3D fails, counting and feedback continue. */
@@ -41,7 +42,7 @@ export default function Room3D() {
     if (!exercise) return;
     let raf = 0;
     const t0 = performance.now();
-    const tick = () => { trainerRef.current = trainerPose(exercise, side, trainerProgress((performance.now() - t0) / 1000)); raf = requestAnimationFrame(tick); };
+    const tick = () => { const p = trainerProgress((performance.now() - t0) / 1000); trainerRef.current = demoLandmarks(exercise.id, p, side) ?? trainerPose(exercise, side, p); raf = requestAnimationFrame(tick); };
     tick();
     return () => cancelAnimationFrame(raf);
   }, [exercise, side]);
@@ -72,8 +73,8 @@ export default function Room3D() {
     if (voiceRef.current && s.lastRep) speak(repCue(s.lastRep, s.live?.counted_reps ?? s.repCount, s.targetReps));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.lastRep]);
-  const hudRef = useRef<string[]>([]);
-  hudRef.current = hudText(s.live?.counted_reps ?? 0, s.targetReps, s.live?.phase ?? "waiting", s.lastRep?.feedback ?? "");
+  const hudRef = useRef<VrHud>({ colour: "#cbd5e1", title: "", lines: [] });
+  hudRef.current = vrHud(s.mode !== "idle", exercise?.name ?? "", s.live, s.posture, s.targetReps, s.reps);
   const running = s.mode !== "idle";
   if (loading) return <p className="muted">Loading...</p>;
   const lv = exercise?.difficulty_levels ?? {};
@@ -110,7 +111,7 @@ export default function Room3D() {
 
       <video ref={videoRef} className="hidden" playsInline muted />
       <SceneBoundary fallback={<p className="notice error-banner" role="alert">The 3D view could not start (WebGL may be unavailable). Counting and feedback below still work; you can also use the Live session page.</p>}>
-        <Scene3D user={s.landmarksRef} trainer={trainerRef} hud={hudRef} />
+        <Scene3D user={s.landmarksRef} trainer={trainerRef} hud={hudRef} onSelect={() => (s.mode === "idle" ? void s.startDemo() : void s.stopAndSave())} onSqueeze={() => { if (s.mode !== "idle" || exercises.length === 0) return; const i = exercises.findIndex((x) => x.id === exerciseId); setExerciseId(exercises[(i + 1) % exercises.length].id); setLevel(1); }} />
       </SceneBoundary>
 
       {exercise?.caution && <p className="notice error-banner">{exercise.caution}</p>}

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { MIN_CONFIDENCE } from "../pose/angles";
 import { SKELETON, type Landmark } from "../pose/types";
 import { detectVr, VR_ROOM_OFFSET, type VrSupport } from "../pose/xr";
+import type { VrHud } from "../pose/vrHud";
 
 const JOINTS = [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28];
 
@@ -77,28 +78,33 @@ export class SceneBoundary extends Component<{ children: ReactNode; fallback: Re
   render() { return this.state.failed ? this.props.fallback : this.props.children; }
 }
 
-/** A floating panel with the session text, drawn to a canvas texture. Readable in VR, where the page HUD is not visible. */
-function HudPanel({ lines }: { lines: MutableRefObject<string[]> }) {
-  const mesh = useRef<THREE.Mesh>(null);
+/** A floating panel inside the room: the verdict in colour, the suggestion, repetitions and score. Readable in VR, where the page is not visible. */
+function HudPanel({ hud }: { hud: MutableRefObject<VrHud> }) {
   const { canvas, tex } = useMemo(() => {
-    const c = document.createElement("canvas"); c.width = 512; c.height = 256;
+    const c = document.createElement("canvas"); c.width = 1024; c.height = 512;
     return { canvas: c, tex: new THREE.CanvasTexture(c) };
   }, []);
   const last = useRef("");
   useFrame(() => {
-    const key = lines.current.join("|");
+    const h = hud.current, key = h.colour + h.title + h.lines.join("|");
     if (key === last.current) return;
     last.current = key;
-    const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "rgba(11,18,24,.85)"; ctx.fillRect(0, 0, 512, 256);
-    ctx.fillStyle = "#fff"; ctx.textBaseline = "top";
-    lines.current.slice(0, 3).forEach((l, i) => { ctx.font = i === 0 ? "bold 64px system-ui" : "34px system-ui"; ctx.fillText(l.slice(0, 34), 20, 20 + (i === 0 ? 0 : 60 + (i - 1) * 60)); });
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = h.colour; ctx.fillRect(0, 0, 1024, 512);
+    ctx.fillStyle = "#08141c"; ctx.textBaseline = "top"; ctx.textAlign = "center";
+    ctx.font = "bold 104px system-ui"; ctx.fillText(h.title.slice(0, 22), 512, 40, 980);
+    h.lines.slice(0, 3).forEach((l, i) => { ctx.font = i === 0 ? "bold 58px system-ui" : "46px system-ui"; ctx.fillText(l, 512, 200 + i * 100, 980); });
     tex.needsUpdate = true;
   });
-  return <mesh ref={mesh} position={[0, 1.3, 0]}><planeGeometry args={[1.6, 0.8]} /><meshBasicMaterial map={tex} transparent /></mesh>;
+  return <mesh position={[0, 1.45, -0.4]}><planeGeometry args={[2.1, 1.05]} /><meshBasicMaterial map={tex} /></mesh>;
 }
 
-export default function Scene3D({ user, trainer, hud }: { user: MutableRefObject<Landmark[] | null>; trainer: MutableRefObject<Landmark[] | null>; hud?: MutableRefObject<string[]> }) {
+interface SceneProps { user: MutableRefObject<Landmark[] | null>; trainer: MutableRefObject<Landmark[] | null>; hud?: MutableRefObject<VrHud>; onSelect?: () => void; onSqueeze?: () => void }
+
+export default function Scene3D({ user, trainer, hud, onSelect, onSqueeze }: SceneProps) {
+  const actions = useRef({ onSelect, onSqueeze });
+  actions.current = { onSelect, onSqueeze };
   const gl = useRef<THREE.WebGLRenderer | null>(null);
   const session = useRef<XRSession | null>(null);
   const [support, setSupport] = useState<VrSupport>("checking");
@@ -116,6 +122,9 @@ export default function Scene3D({ user, trainer, hud }: { user: MutableRefObject
       renderer.xr.setReferenceSpaceType("local-floor");
       await renderer.xr.setSession(s);
       session.current = s; setInVr(true);
+      // controllers: trigger starts or ends, grip goes to the next exercise
+      s.addEventListener("select", () => actions.current.onSelect?.());
+      s.addEventListener("squeeze", () => actions.current.onSqueeze?.());
       s.addEventListener("end", () => { session.current = null; setInVr(false); });
     } catch (e) { setVrError(`Could not start VR: ${(e as Error).message}`); }
   };
@@ -130,14 +139,14 @@ export default function Scene3D({ user, trainer, hud }: { user: MutableRefObject
           <Room />
           <Figure source={trainer} color="#fbbf24" xOffset={-1.1} />
           <Figure source={user} color="#2dd4bf" xOffset={1.1} />
-          {hud && inVr && <HudPanel lines={hud} />}
+          {hud && inVr && <HudPanel hud={hud} />}
         </group>
       </Canvas>
       <p className="muted">
         {support === "supported" && <button type="button" onClick={() => void toggleVr()}>{inVr ? "Exit VR" : "Enter VR"}</button>}
         {support === "supported" ? " " : "Immersive VR: "}
         {support === "checking" ? "checking this device..." : support === "unsupported" ? "no WebXR headset available here (the desktop 3D view above is used)." :
-          "reported by this browser. UNTESTED: no headset was available when this was built."}
+          "reported by this browser. In the headset: trigger starts or ends the demo, grip changes exercise. Not yet tried on a headset."}
       </p>
       {vrError && <p className="error" role="alert">{vrError}</p>}
     </>
