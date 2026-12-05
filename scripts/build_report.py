@@ -254,10 +254,10 @@ bullets([
     "Repetition counter (state machine with hysteresis) and optional per-user range calibration",
     "Rule-based movement assessment with one plain-language tip per repetition; Random Forest as a baseline",
     "Conservative adaptive difficulty with multi-session confirmation, a pain rule and stated reasons",
-    "Nine exercises defined as data (JSON); adding an exercise needs no code change",
+    "Thirteen exercises defined as data (JSON); adding an exercise needs no code change",
     "AR camera overlay: ghost trainer, joint colours, setup hints, rep flash, voice cues, front/back camera, full screen",
     "Desktop 3D rehabilitation room with a virtual trainer; experimental web 'Enter VR' (untested without a headset)",
-    "Optional accounts with export, backup, restore and delete; Docker and local HTTPS verified; about 290 automated tests",
+    "Optional accounts with export, backup, restore and delete; Docker and local HTTPS verified; over 400 automated tests",
 ])
 h2("Measured Results at a Glance")
 a_all = ang["overall"]
@@ -303,7 +303,7 @@ table(["Layer", "Technology", "Purpose"], [
     ["Pose estimation", "MediaPipe tasks-vision (browser)", "33 body landmarks per frame, CPU"],
     ["Frontend", "React 19, TypeScript, Vite 8", "Pages, routing (react-router 7)"],
     ["Charts and 3D", "Recharts, three.js, @react-three/fiber", "Dashboard charts, 3D room, WebXR"],
-    ["Testing", "pytest, vitest, Testing Library, Unity edit-mode", "About 290 automated tests"],
+    ["Testing", "pytest, vitest, Testing Library, Unity edit-mode", "Over 400 automated tests"],
     ["Packaging", "Docker Compose, nginx", "One-command run; optional HTTPS on 8443"],
 ], [1.7, 2.4, 2.2])
 h2("Live Data Flow")
@@ -399,7 +399,7 @@ figure_missing = not (SHOTS / "unity-room.png").exists()
 if figure_missing:
     note("**Figure to add:** a Game-view screenshot of the Unity room in Play mode (trainer in amber, user in teal, HUD on the left). Capture it after the first Play run and insert it here.")
 else:
-    figure(SHOTS / "unity-room.png", "Unity rehabilitation room in Play mode (real capture): trainer (amber), user (teal) and HUD, a lunge set running")
+    figure(SHOTS / "unity-room.png", "Unity rehabilitation room in Play mode (real capture): trainer (amber), user (teal) and HUD during a set")
 
 h1("Pose Estimation and Angle Measurement", key="pose")
 h2("Browser Pose Estimation")

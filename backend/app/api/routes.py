@@ -3,6 +3,7 @@ import secrets
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
 
+from app.ml.shadow import ShadowBuffer
 from app.core.config import DISCLAIMER, settings
 from app.database.db import ExerciseSession, SessionLocal
 from app.exercises.library import Exercise, get_exercise, load_exercises
@@ -99,6 +100,7 @@ async def analysis_ws(ws: WebSocket, exercise_id: str, difficulty: int = 1, sess
                             "target_reps": sa.level["target_reps"], "disclaimer": DISCLAIMER,
                             "saving": session_id is not None, "calibrating": sa.calibrating})
         last_t = -1.0
+        shadow: ShadowBuffer | None = None
         while True:
             msg = await ws.receive_json()
             try:
@@ -111,6 +113,9 @@ async def analysis_ws(ws: WebSocket, exercise_id: str, difficulty: int = 1, sess
                 await ws.send_json({"type": "error", "detail": "expected ordered {t, angle} with angle in 0..360 or null"})
                 continue
             last_t = t
+            if "lm" in msg:  # opt-in experimental ML opinion: landmarks are held in memory only, never stored
+                shadow = shadow or ShadowBuffer(ex, str(msg.get("side", "left")))
+                shadow.add(t, msg.get("lm"), msg.get("w"))
             u = sa.push(t, angle)
             await ws.send_json({"type": "state", "phase": u.phase, "counted_reps": u.counted_reps,
                                 "angle": u.angle, "progress": u.progress, "calibrating": u.calibrating,
@@ -121,7 +126,8 @@ async def analysis_ws(ws: WebSocket, exercise_id: str, difficulty: int = 1, sess
                 rep = _rep_out(r)
                 if session_id is not None:
                     _persist_rep(session_id, rep)
-                await ws.send_json({"type": "rep", **rep.model_dump()})
+                extra = {"ml": shadow.opinion(r.repetition)} if shadow is not None else {}
+                await ws.send_json({"type": "rep", **rep.model_dump(), **extra})
     except WebSocketDisconnect:
         return
 

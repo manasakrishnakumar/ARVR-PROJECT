@@ -12,6 +12,8 @@ import type { AdaptationState, CompleteOut, Exercise, SessionCreated, User } fro
 
 type Mode = "idle" | "camera" | "demo";
 import LiveFeedback from "../components/LiveFeedback";
+import { flatten } from "../pose/flatten";
+import { SpeedMeter } from "../pose/speed";
 import { correctCount, points, starText, stars } from "../pose/score";
 import { markDone } from "../pose/plan";
 import { PASSES_NEEDED, guestUnlockedLevel, passes, recordSession } from "../pose/levels";
@@ -50,6 +52,10 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
   const nullSinceRef = useRef<number | null>(null);
   const poseWarnRef = useRef(false);
   const audioRef = useRef(false);
+  const mlRef = useRef(false), sideNowRef = useRef("left");
+  const [mlOn, setMlOn] = useState(false);
+  const speed = useRef(new SpeedMeter());
+  const [speedText, setSpeedText] = useState("");
   const planRef = useRef<Plan | null>(null);
   const targetRef = useRef(0), countedRef = useRef(0), holdRef = useRef<number | null>(null);
   const finishRef = useRef<() => void>(() => {});
@@ -89,6 +95,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
   const exercise = found ? withSide(found, side) : null;
   const levels = exercise ? Object.keys(exercise.difficulty_levels) : ["1"];
   const running = mode !== "idle";
+  mlRef.current = mlOn; sideNowRef.current = side.toLowerCase();
   const demoRef = useRef(false);
   const [unlockTick, setUnlockTick] = useState(0);
   // levels above the first are earned: from the server when signed in, from this browser for guests
@@ -167,7 +174,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
     lastSendRef.current = 0;
     repCountRef.current = 0;
     targetRef.current = 0; countedRef.current = 0; holdRef.current = null;
-    setEnded(null);
+    setEnded(null); speed.current = new SpeedMeter(); setSpeedText("");
     setReps([]); setFeedback(""); setLive(null); setResult(null); setCalibrated(null);
     // the session record lets the server save repetitions and later judge the session; the pose stream still works without it
     sessionRef.current = await api.createSession(exerciseId, difficulty, isDemo, sets, side.toLowerCase()).catch(() => null);
@@ -177,6 +184,8 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
       else if (m.type === "calibrated") setCalibrated({ start: m.start, target: m.target });
       else if (m.type === "state") {
         countedRef.current = m.counted_reps;
+        speed.current.replied(performance.now());
+        setSpeedText(speed.current.text());
         holdRef.current = m.phase === "target" ? holdRef.current ?? performance.now() : null;
         setLive(m);
       }
@@ -202,7 +211,9 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
       lastTs = ts;
       // the synthetic figure starts each set from the start position, so its first repetition is a whole one
       const plan0 = planRef.current;
+      const before = performance.now();
       const frame = est.detect(video, m === "demo" && plan0 ? (plan0.stage === "work" ? ts - plan0.since : 0) : ts);
+      speed.current.frame(before, performance.now(), m === "camera");
       drawSkeleton(canvas, frame, m === "camera");
 
       // exercise angle -> backend (which owns counting and assessment)
@@ -228,7 +239,9 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
       }
       if (working && ts - lastSendRef.current >= SEND_INTERVAL_MS) {
         lastSendRef.current = ts;
-        sockRef.current?.send((ts - t0Ref.current) / 1000, exAngle);
+        const points = mlRef.current && m === "camera" ? flatten(lms) : null;
+        speed.current.sent(performance.now());
+        sockRef.current?.send((ts - t0Ref.current) / 1000, exAngle, points ? { lm: points, w: flatten(frame.world), side: sideNowRef.current } : undefined);
       }
       if (exAngle === null) {
         nullSinceRef.current ??= ts;
@@ -329,6 +342,8 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
             {[15, 30, 60].map((n) => <option key={n} value={n}>{n} s</option>)}
           </select>
         </label>
+        <label title="Sends body points to the backend on this computer only; they are not stored. It never changes your count or score.">
+          <input type="checkbox" checked={mlOn} disabled={running} onChange={(e) => setMlOn(e.target.checked)} /> Experimental ML second opinion (camera)</label>
         <label><input type="checkbox" checked={audio} onChange={(e) => setAudio(e.target.checked)} /> Audio feedback</label>
         <label title="Measures the range you actually move in during the first seconds and counts relative to it. It describes what you did, not a medical target.">
           <input type="checkbox" checked={calibrate} disabled={running} onChange={(e) => setCalibrate(e.target.checked)} /> Calibrate to my range</label>
@@ -395,6 +410,10 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
           <p className="score big-score"><span aria-label={`${stars(correctCount(reps), reps.length)} of 3 stars`}>{starText(stars(correctCount(reps), reps.length))}</span> {points(reps)} points</p>
           <p>{ended.reps} repetition{ended.reps === 1 ? "" : "s"} counted in {clock(ended.seconds)}. Choose an exercise and start again when you are ready.</p>
         </div>
+      )}
+      {speedText && (
+        <details className="muted"><summary>Speed check</summary><p>{speedText}</p>
+          <button type="button" onClick={() => speed.current.download()}>Download measurements (JSON)</button></details>
       )}
       {saving && <p className="muted">Saving session...</p>}
       {result && <RecommendationCard result={result} sessionId={lastSessionId} />}

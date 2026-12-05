@@ -143,3 +143,5 @@ button.end:disabled { opacity: 0.45; }
   .topbar { position: static; }
   .topbar nav { order: 3; flex: 1 0 100%; flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
 }
+
+.ml { margin-top: 0.4rem; padding: 0.3rem 0.6rem; border: 2px dashed rgba(11,22,32,0.45); border-radius: 10px; font-weight: 600; }

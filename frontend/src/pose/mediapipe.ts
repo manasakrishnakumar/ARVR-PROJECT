@@ -26,10 +26,11 @@ export class MediaPipeEstimator implements PoseEstimator {
   detect(video: HTMLVideoElement | null, timestampMs: number): PoseFrame {
     if (!video) return { timestampMs, landmarks: null, source: "camera" };
     const res = this.lm.detectForVideo(video, timestampMs);
-    const p = res.landmarks[0];
+    const p = res.landmarks[0], w = res.worldLandmarks?.[0];
     return {
       timestampMs,
       source: "camera",
+      world: w ? w.map((l) => ({ x: l.x, y: l.y, z: l.z, visibility: l.visibility ?? 0 })) : null,
       landmarks: p ? p.map((l) => ({ x: l.x, y: l.y, z: l.z, visibility: l.visibility ?? 0 })) : null,
     };
   }

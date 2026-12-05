@@ -218,6 +218,29 @@ function UnityPoseView({ d }: { d: any }) { // eslint-disable-line @typescript-e
   );
 }
 
+function ModelComparisonView({ d }: { d: any }) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  const v = d["video (MediaPipe skeletons)"];
+  return (
+    <div className="table-wrap">
+      <table className="angles">
+        <thead><tr><th>Features</th><th>Model</th><th>Calibration</th><th>Training bal. acc.</th><th>Other-dataset bal. acc.</th><th>ECE</th></tr></thead>
+        <tbody>{v.results.map((r: any) => <tr key={r.features + r.model + r.calibration}><td>{r.features.replace(/_/g, " ")}</td><td>{r.model.replace(/_/g, " ")}</td><td>{r.calibration}</td><td>{f3(r.train_lopo.balanced_accuracy)}</td><td>{f3(r.external.balanced_accuracy)}</td><td>{f3(r.external.ece)}</td></tr>)}</tbody> {/* eslint-disable-line @typescript-eslint/no-explicit-any */}
+      </table>
+    </div>
+  );
+}
+
+function LatencyView({ d }: { d: any }) { // eslint-disable-line @typescript-eslint/no-explicit-any
+  return (
+    <div className="table-wrap">
+      <table className="angles">
+        <thead><tr><th>Stage</th><th>Median (ms)</th><th>95th (ms)</th><th>99th (ms)</th></tr></thead>
+        <tbody>{Object.entries<any>(d).map(([k, v]) => <tr key={k}><td>{k}</td><td>{v.median_ms.toFixed(2)}</td><td>{v.p95_ms.toFixed(2)}</td><td>{v.p99_ms.toFixed(2)}</td></tr>)}</tbody> {/* eslint-disable-line @typescript-eslint/no-explicit-any */}
+      </table>
+    </div>
+  );
+}
+
 export default function Research() {
   const [res, setRes] = useState<ResearchResult[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -244,6 +267,8 @@ export default function Research() {
             : r.kind === "angle" ? <AngleView d={r.data} />
             : r.kind === "simulation" ? <SimulationView d={r.data} />
             : r.kind === "performance" ? <PerformanceView d={r.data} />
+            : r.kind === "model-comparison" ? <ModelComparisonView d={r.data} />
+            : r.kind === "latency" ? <LatencyView d={r.data} />
             : r.kind === "unity-pose" ? <UnityPoseView d={r.data} />
             : r.kind === "lopo" || r.kind === "synthetic" || r.data?._sizes ? <MethodsView d={r.data} kind={r.kind} />
             : <p className="muted">This result type has no table view yet. See docs/results/.</p>}

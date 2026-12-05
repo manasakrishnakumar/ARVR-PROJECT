@@ -26,6 +26,7 @@ export default function LiveFeedback({ live, posture, running, requiredFraction,
         <span>{live?.calibrating ? "Learning your range..." : reach >= 1 ? "Target reached" : `${Math.round(reach * 100)}% of the way to the target`}</span>
       </div>
       {last && <div className={lastOk ? "lastrep ok" : "lastrep bad"}>{lastOk ? "✔" : "✖"} Repetition {last.index}: {lastOk ? "correct" : "not correct"}. {last.feedback}</div>}
+      {last?.ml && <div className="ml" title={last.ml.note}>{last.ml.text} <small>(experimental; the rules decide)</small></div>}
       <div className="tally">Correct: <strong>{correct}</strong> · Needs work: <strong>{reps.length - correct}</strong></div>
       <div className="score" aria-label="Score"><span aria-hidden="true">{starText(stars(correct, reps.length))}</span> <strong>{points(reps)}</strong> points</div>
     </section>

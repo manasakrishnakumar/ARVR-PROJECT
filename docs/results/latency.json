@@ -1,0 +1,39 @@
+{
+ "kind": "latency",
+ "title": "Processing time per stage (this laptop)",
+ "caveat": "Recorded video and in-process measurements on one laptop; not end-to-end camera-to-screen latency. Unity BlazePose on the CPU averaged about 30 ms per frame in the validation runs (see unity-pose).",
+ "data": {
+  "pose estimation, MediaPipe Python lite (web app), 640x360 recorded video, CPU": {
+   "n": 300,
+   "mean_ms": 19.50181066611549,
+   "median_ms": 19.44514998467639,
+   "sd_ms": 1.1183304129773453,
+   "p95_ms": 20.158044996787794,
+   "p99_ms": 20.54278701049043
+  },
+  "pose estimation, MediaPipe Python full (dataset processing), 640x360 recorded video, CPU": {
+   "n": 300,
+   "mean_ms": 25.93237266720583,
+   "median_ms": 25.850700010778382,
+   "sd_ms": 1.0698345708049553,
+   "p95_ms": 26.69203500408912,
+   "p99_ms": 27.097230009676423
+  },
+  "backend analysis, in-process WebSocket round trip, angle only": {
+   "n": 600,
+   "mean_ms": 0.7288041670593278,
+   "median_ms": 0.7065499958116561,
+   "sd_ms": 0.13312251461346453,
+   "p95_ms": 0.9755850041983647,
+   "p99_ms": 1.0947510093683375
+  },
+  "same with experimental ML opinion (body points sent; model run once per repetition)": {
+   "n": 600,
+   "mean_ms": 1.3324553320126142,
+   "median_ms": 0.8983500010799617,
+   "sd_ms": 3.3765257625913567,
+   "p95_ms": 1.2529799874755545,
+   "p99_ms": 19.323733019991778
+  }
+ }
+}

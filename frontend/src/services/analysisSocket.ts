@@ -1,7 +1,7 @@
 export interface HelloMsg { type: "hello"; exercise_id: string; difficulty: number; target_reps: number; disclaimer: string; calibrating?: boolean }
 export interface StateMsg { type: "state"; phase: string; counted_reps: number; angle: number | null; progress: number | null; calibrating?: boolean; coach_level?: string; coach_text?: string }
 export interface CalibratedMsg { type: "calibrated"; start: number; target: number }
-export interface RepMsg {
+export interface RepMsg { ml?: { opinion: string; text: string; p_incorrect: number | null; note: string };
   type: "rep"; index: number; counted: boolean; label: string; score: number | null; reliable: boolean;
   explanation: string; feedback: string; features: Record<string, number>;
 }
@@ -34,8 +34,8 @@ export class AnalysisSocket {
     };
   }
 
-  send(t: number, angle: number | null) {
-    if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t, angle }));
+  send(t: number, angle: number | null, extra?: { lm: number[]; w: number[] | null; side: string }) {
+    if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ t, angle, ...extra }));
   }
 
   close() {

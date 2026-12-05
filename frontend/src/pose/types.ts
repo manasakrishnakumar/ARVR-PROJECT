@@ -6,6 +6,7 @@ export interface Landmark {
 }
 
 export interface PoseFrame {
+  world?: Landmark[] | null; // MediaPipe's depth estimate (metres), camera only
   timestampMs: number;
   landmarks: Landmark[] | null; // null = no person detected
   source: "camera" | "demo";

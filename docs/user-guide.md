@@ -128,3 +128,9 @@ On the **AR overlay** page, **Place trainer in my room** puts a life-size demons
 - Controls: **trigger** start / end the demo; **grip** next exercise.
 
 A standalone Quest app (without a PC) is not built; it needs Unity's Android Build Support.
+
+
+## Experimental ML second opinion and Speed check (web Live session, 5 December 2026)
+
+- Tick **Experimental ML second opinion (camera)** before **Start camera**. After a repetition of shoulder abduction or sit-to-stand a second line says likely correct, possibly incorrect or unsure. It **never** changes counting, score or level. Body points go only to the backend on this computer and are not stored. Build the local model once: `python -m app.ml.model_compare <project folder>` (from `backend`, needs the datasets).
+- **Speed check** (below the session) shows frames per second, pose time and time from frame to feedback; **Download measurements** saves them. Use a real camera session for the report.
