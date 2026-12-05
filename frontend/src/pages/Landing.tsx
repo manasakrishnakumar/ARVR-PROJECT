@@ -24,10 +24,6 @@ export default function Landing() {
         </div>
         <MoveDemo />
       </section>
-      <p className="notice">
-        <strong>Research prototype.</strong> Not a medical device and not clinically validated. It cannot tell whether an exercise is
-        safe for you. Follow your qualified rehabilitation professional's guidance and stop if you feel discomfort.
-      </p>
 
       <section className="grid3">
         <Reveal><article className="card"><h3>1. Pick an exercise</h3>

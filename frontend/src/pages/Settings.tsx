@@ -41,7 +41,6 @@ export default function Settings() {
           <li><strong>Not collected:</strong> medical information, video, images, location. Please do not type medical details into the goals field.</li>
           <li><strong>No cloud services:</strong> no external AI service or analytics is used.</li>
         </ul>
-        <p className="notice">Research prototype. Not a medical device, not clinically validated, and not a substitute for professional care. It cannot decide whether an exercise is safe for you.</p>
       </section>
 
       {loading && <p className="muted">Loading...</p>}

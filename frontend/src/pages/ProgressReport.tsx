@@ -45,7 +45,6 @@ export default function ProgressReport() {
     <section className="card report">
       <h1>Progress report</h1>
       <p>Account: <strong>{user.username}</strong> · Made on {new Date().toLocaleDateString()}</p>
-      <p className="notice">Experimental measurements from a research prototype using a single camera. Not a medical record or a clinical assessment.</p>
       {error && <p className="error" role="alert">Could not load your sessions: {error}</p>}
       {data && rows.length === 0 && <p className="muted">No saved camera sessions yet. Do a session while signed in, then come back.</p>}
       {rows.length > 0 && (

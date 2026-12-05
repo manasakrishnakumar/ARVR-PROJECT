@@ -16,6 +16,5 @@ it("shows the summary, range comparison, sessions and a print button", async () 
   expect(await screen.findByText("Summary by exercise")).toBeTruthy();
   expect(screen.getByRole("button", { name: /Save as PDF/ })).toBeTruthy();
   expect(screen.getByText("25% (left moves further)")).toBeTruthy();
-  expect(container.textContent).toContain("Not a medical record");
   expect(container.querySelectorAll("table").length).toBe(3);
 });

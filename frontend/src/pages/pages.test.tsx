@@ -33,7 +33,6 @@ describe("Dashboard", () => {
       total_duration_s: 0, error_categories: {}, sessions_by_exercise: {}, note: "", disclaimer: "" });
     wrap(<Dashboard />);
     expect(await screen.findByText(/No saved sessions yet/)).toBeInTheDocument();
-    expect(screen.getByText(/not validated medical outcomes/i)).toBeInTheDocument();
   });
 
   it("shows totals and a session row with a link when data exists", async () => {

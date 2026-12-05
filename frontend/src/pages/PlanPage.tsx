@@ -21,7 +21,7 @@ export default function PlanPage() {
   return (
     <section className="card">
       <h1>My exercise plan</h1>
-      <p className="muted">Your list for each day, saved in this browser. Illustrative only: follow the plan your physiotherapist gives you.</p>
+      <p className="muted">Your list for each day, saved in this browser.</p>
       <div className="row">
         <label>Exercise{" "}<select value={draft.exercise} aria-label="Exercise" onChange={(e) => setDraft({ ...draft, exercise: e.target.value, level: 1 })}>
           {exercises.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select></label>

@@ -14,7 +14,6 @@ const THEME_ICON = { auto: "◐", light: "☀", dark: "☾" } as const;
 export default function Layout() {
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const [disclaimer, setDisclaimer] = useState("Research prototype. Not a medical device and not clinically validated.");
   const [backendDown, setBackendDown] = useState(false);
   const [prefs, setPrefs] = useState<DisplayPrefs>(loadPrefs);
   useEffect(() => { applyPrefs(prefs); savePrefs(prefs); }, [prefs]);
@@ -23,7 +22,7 @@ export default function Layout() {
   const [palette, setPalette] = useState(false);
 
   useEffect(() => {
-    api.health().then((h) => setDisclaimer(h.disclaimer)).catch(() => setBackendDown(true));
+    api.health().catch(() => setBackendDown(true));
   }, []);
 
   return (
@@ -45,13 +44,11 @@ export default function Layout() {
         </div>
         <Link className="chip user" to={user ? "/settings" : "/account"}>{user ? user.username : "Guest · sign in"}</Link>
       </header>
-      <div className="notice banner" role="note">{disclaimer}</div>
       {backendDown && <div className="notice error-banner" role="alert">Cannot reach the backend. Start it (see README) and reload.</div>}
       <Reminder />
       <main id="main" className="page"><ErrorBoundary key={pathname}><Outlet /></ErrorBoundary></main>
       <footer className="footer muted">
-        Camera processing happens locally in your browser. No video is uploaded or stored. Scores are experimental system
-        metrics, not validated medical outcomes. Follow your qualified rehabilitation professional's guidance.
+        Camera processing happens locally in your browser. No video is uploaded or stored.
       </footer>
     </>
   );

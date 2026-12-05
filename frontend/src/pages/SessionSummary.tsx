@@ -50,7 +50,6 @@ export default function SessionSummary() {
         <section className="card result">
           <h2>Suggestion: {s.decision.action} (level {s.decision.from_level} → {s.decision.to_level})</h2>
           <ul>{s.decision.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul>
-          <p className="muted">A software suggestion for a research prototype, not a clinical decision.</p>
         </section>
       )}
       {reps.length > 0 && (
@@ -80,7 +79,6 @@ export default function SessionSummary() {
           </div>
         )}
       </section>
-      <p className="muted print-only">Printed from ARVR, a research prototype and not a medical device. Scores are experimental system metrics, not validated medical outcomes. Share with your rehabilitation professional if you wish; it is not a clinical report.</p>
       <div className="row no-print"><button onClick={() => window.print()}>Print or save as PDF</button><Link className="btn" to="/session">New session</Link><Link className="btn" to="/dashboard">Dashboard</Link></div>
     </>
   );

@@ -134,7 +134,6 @@ export default function Room3D() {
         {share && <p>Room code: <strong style={{ letterSpacing: 2 }}>{room}</strong> · {relayStatus}</p>}
         {share && <p className="muted">In Unity, choose "Live from browser", type this code and press Start. Start the camera here first.</p>}
       </section>
-      <p className="muted">Targets are illustrative, not prescribed. Research prototype, not a medical device.</p>
     </>
   );
 }

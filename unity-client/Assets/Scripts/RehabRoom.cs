@@ -322,7 +322,6 @@ namespace Arvr
             }
             GUILayout.BeginArea(new Rect(HudMath.PanelLeft, 12, HudMath.PanelWidth, Screen.height - 24), panelStyle);
             GUILayout.Label("ARVR Rehabilitation Room", titleStyle);
-            GUILayout.Label("Research prototype, not a medical device");
             var ex = Current;
             if (!running)
             {

@@ -105,20 +105,18 @@ describe("AccountPanel", () => {
 });
 
 describe("Layout", () => {
-  it("always shows the safety banner and shows the backend-down banner when health fails", async () => {
+  it("shows the backend-down banner when health fails", async () => {
     vi.mocked(api.health).mockRejectedValue(new Error("down"));
     render(<MemoryRouter><Layout /></MemoryRouter>);
-    expect(screen.getByText(/Not a medical device/i)).toBeInTheDocument();
     expect(await screen.findByText(/Cannot reach the backend/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Guest · sign in/ })).toBeInTheDocument();
   });
 
-  it("uses the backend's disclaimer text and the signed-in username", async () => {
+  it("shows the signed-in username", async () => {
     authState.user = { username: "ann" };
     vi.mocked(api.health).mockResolvedValue({ status: "ok", version: "1", disclaimer: "Backend disclaimer text." });
     render(<MemoryRouter><Layout /></MemoryRouter>);
-    expect(await screen.findByText("Backend disclaimer text.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "ann" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "ann" })).toBeInTheDocument();
   });
 });
 

@@ -23,7 +23,7 @@ export default function HowTo({ exercise, level, sets, restS }: { exercise: Exer
         <p><strong>Plan:</strong> {sets} set{sets > 1 ? "s" : ""} of {lv.target_reps} repetitions{sets > 1 ? `, ${restS} seconds rest between sets` : ""}.
           Take at least {lv.min_rep_duration_s} seconds for each repetition. First do 2 or 3 slow ones so your range is learned.</p>
       )}
-      <p className="muted">Illustrative guidance, not a prescription. Stop if you feel pain, and follow your physiotherapist.</p>
+      <p className="muted">Stop if you feel pain.</p>
     </div>
   );
 }

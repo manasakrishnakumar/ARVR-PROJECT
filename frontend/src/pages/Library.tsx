@@ -43,7 +43,6 @@ function Card({ ex }: { ex: Exercise }) {
           ))}
         </tbody>
       </table>
-      <p className="muted">Illustrative values only, not medically prescribed targets. Your professional decides what is right for you.</p>
       <Link className="btn primary" to={`/session?exercise=${ex.id}`}>Practice this</Link>
     </article>
   );
