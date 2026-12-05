@@ -26,45 +26,52 @@ def arrow(ax, x1, y1, x2, y2, label=None, at=None):
 
 
 def architecture() -> None:
-    fig, ax = plt.subplots(figsize=(9.2, 5.6))
-    ax.set_xlim(0, 10); ax.set_ylim(0, 6.2); ax.axis("off")
-    ax.text(2.2, 5.95, "Browser (React + TypeScript)", fontsize=10, color=NAVY, weight="bold", ha="center")
-    ax.text(7.7, 5.95, "Backend (FastAPI + Python, local)", fontsize=10, color=NAVY, weight="bold", ha="center")
-    ax.plot([5.0, 5.0], [0.2, 5.8], ls="--", color="#9aa8b3", lw=1)
-    box(ax, 0.4, 4.7, 3.6, 0.7, "Webcam  or  synthetic demo figure")
-    box(ax, 0.4, 3.6, 3.6, 0.7, "Pose estimation in the browser\n(MediaPipe Pose Landmarker, CPU)")
-    box(ax, 0.4, 2.5, 3.6, 0.7, "Landmark validation +\n2D joint angle (confidence-gated)")
-    box(ax, 0.4, 0.4, 3.6, 1.5, "Pages: Live session, Pose analysis,\nAR overlay, 3D room, Dashboard,\nResearch, Record data, Settings", fill="#ffffff")
-    box(ax, 5.5, 4.7, 4.0, 0.7, "StreamAnalyzer: smoothing +\nrepetition counter (state machine)")
-    box(ax, 5.5, 3.6, 4.0, 0.7, "Rule-based assessment\n(range, pace, control, reliability)")
-    box(ax, 5.5, 2.5, 4.0, 0.7, "SQLite: users, sessions,\nrepetitions, decisions")
-    box(ax, 5.5, 1.4, 4.0, 0.7, "Adaptive controller\n(hysteresis, pain rule, reasons)")
-    box(ax, 5.5, 0.3, 4.0, 0.7, "Recommendation: next level,\ntargets, plain-language reasons", fill="#D9E2F3")
-    arrow(ax, 2.2, 4.7, 2.2, 4.3); arrow(ax, 2.2, 3.6, 2.2, 3.2)
-    arrow(ax, 4.0, 2.85, 5.5, 4.95, "angle + time\n~15 Hz (WebSocket)", at=(4.75, 3.2))
-    arrow(ax, 7.5, 4.7, 7.5, 4.3); arrow(ax, 7.5, 3.6, 7.5, 3.2); arrow(ax, 7.5, 2.5, 7.5, 2.1); arrow(ax, 7.5, 1.4, 7.5, 1.0)
-    arrow(ax, 5.5, 0.65, 4.0, 1.1, "results\nback to UI", at=(4.75, 0.55))
-    ax.text(5.0, 0.0, "No video leaves the browser: only joint-angle numbers go to the backend on the same computer.", fontsize=8, ha="center", color="#55656f")
+    fig, ax = plt.subplots(figsize=(9.6, 5.8))
+    ax.set_xlim(0, 10.4); ax.set_ylim(-0.1, 6.4); ax.axis("off")
+    for x, t in ((1.75, "Unity app (main)"), (5.2, "Web app (companion)"), (8.65, "Backend (local FastAPI)")):
+        ax.text(x, 6.15, t, fontsize=10, color=NAVY, weight="bold", ha="center")
+    for x in (3.47, 6.93):
+        ax.plot([x, x], [0.95, 5.95], ls="--", color="#9aa8b3", lw=1)
+    for x, rows in ((0.25, ["Webcam, trainer demo\nor manual slider", "BlazePose in Unity\n(Inference Engine)", "Joint angle +\nlandmark checks", "3D room, AR camera view,\nVR (headset untested)"]),
+                    (3.7, ["Webcam or\nsynthetic demo", "MediaPipe pose\nin the browser", "Joint angle +\nlandmark checks", "Live session, AR overlay,\n3D room, plan, dashboard"])):
+        for i, t in enumerate(rows):
+            box(ax, x, 4.9 - i * 1.15, 3.0, 0.8, t, fill="#ffffff" if i == 3 else LIGHT, size=8.5)
+        for i in range(3):
+            arrow(ax, x + 1.5, 4.9 - i * 1.15, x + 1.5, 4.55 - i * 1.15)
+    for i, t in enumerate(["Smoothing, calibration,\nrepetition state machine", "Rules + live coach\n(optional ML opinion, web)", "SQLite: users, sessions,\nrepetitions", "Adaptive controller,\nlevel locks, reasons"]):
+        box(ax, 7.15, 4.9 - i * 1.15, 3.0, 0.8, t, fill="#D9E2F3" if i == 3 else LIGHT, size=8.5)
+    for i in range(3):
+        arrow(ax, 8.65, 4.9 - i * 1.15, 8.65, 4.55 - i * 1.15)
+    arrow(ax, 6.7, 3.0, 7.15, 5.15)
+    ax.text(5.2, 0.62, "Both clients send joint angles about 15 times a second over a local WebSocket and receive counts and cues.", fontsize=8, ha="center", color=BLUE)
+    ax.text(5.2, 0.12, "No video is sent or stored. Body landmarks leave a client only for the optional ML opinion, the browser-to-Unity relay and research recording.", fontsize=7.8, ha="center", color="#55656f")
     fig.savefig(OUT / "fig-architecture.png", dpi=170, bbox_inches="tight", facecolor="white")
     plt.close(fig)
 
 
 def results() -> None:
-    labels = ["Angle only\n(external)", "All features\n(external)", "Tuned threshold\n(external)", "In-domain\n(leave one person out)"]
-    vals = [0.49, 0.61, 0.686, 0.72]
-    colors = ["#9aa8b3", BLUE, NAVY, "#4a9d7a"]
+    d = json.loads((ROOT / "docs/results/external-like-for-like.json").read_text(encoding="utf8"))["data"]
+    m = d["methods"]
+    angle = m["rf_angle_only (trained on train set)"]["balanced_accuracy"]
+    full = m["rf_angle_plus_posture_full (trained on train set)"]["balanced_accuracy"]
+    tuned = m["rf_angle_plus_posture_full (threshold chosen on train participants)"]
+    inside = d["in_domain_reference_loo_participant"]["rf_angle_plus_posture_full"]["balanced_accuracy"]
+    lo, hi = tuned["balanced_accuracy_ci95_participant_bootstrap"]
+    labels = ["Angle features\n(other dataset)", "+ posture and depth\n(other dataset)", "+ threshold from\ntraining (other dataset)", "Within test dataset\n(leave one person out)"]
+    vals = [angle, full, tuned["balanced_accuracy"], inside]
     fig, ax = plt.subplots(figsize=(8, 4.2))
-    bars = ax.bar(labels, vals, color=colors, width=0.6)
-    ax.axhline(0.5, color="#b42318", ls="--", lw=1.2); ax.text(-0.45, 0.455, "chance = 0.50", color="#b42318", fontsize=8, ha="left")
-    ax.errorbar([2], [0.686], yerr=[[0.686 - 0.625], [0.761 - 0.686]], fmt="none", ecolor="black", capsize=5, lw=1.3)
-    for b, v in zip(bars, vals):
-        top = 0.761 if v == 0.686 else v
-        ax.text(b.get_x() + b.get_width() / 2, top + 0.012, f"{v:.3g}", ha="center", fontsize=9, weight="bold")
-    ax.set_ylim(0.4, 0.82); ax.set_ylabel("Balanced accuracy"); ax.spines[["top", "right"]].set_visible(False)
-    ax.set_title("Movement-quality classification: train on REHAB26, test on REHAB24-6", fontsize=10, color=NAVY)
-    fig.text(0.5, -0.02, "Bar with whisker: 95% confidence interval over participants (0.625 to 0.761). Source: docs/results/external-mocap.json", ha="center", fontsize=7.5, color="#55656f")
+    bars = ax.bar(labels, vals, color=["#9aa8b3", BLUE, NAVY, "#4a9d7a"], width=0.6)
+    ax.axhline(0.5, color="#b42318", ls="--", lw=1.2); ax.text(-0.45, 0.505, "chance = 0.50", color="#b42318", fontsize=8, ha="left")
+    ax.errorbar([2], [vals[2]], yerr=[[vals[2] - lo], [hi - vals[2]]], fmt="none", ecolor="black", capsize=5, lw=1.3)
+    for i, (bar, v) in enumerate(zip(bars, vals)):
+        ax.text(bar.get_x() + bar.get_width() / 2, (hi if i == 2 else v) + 0.012, f"{v:.2f}", ha="center", fontsize=9, weight="bold")
+    ax.set_ylim(0.4, max(0.82, inside + 0.07, hi + 0.06)); ax.set_ylabel("Balanced accuracy"); ax.spines[["top", "right"]].set_visible(False)
+    ax.tick_params(axis="x", labelsize=8)
+    ax.set_title("Random Forest, correct vs incorrect: trained on REHAB26, tested on REHAB24-6 video", fontsize=10, color=NAVY)
+    fig.text(0.5, -0.02, f"Whisker: 95% interval over participants ({lo:.2f} to {hi:.2f}). Source: docs/results/external-like-for-like.json", ha="center", fontsize=7.5, color="#55656f")
     fig.savefig(OUT / "fig-results.png", dpi=170, bbox_inches="tight", facecolor="white")
     plt.close(fig)
+    print("figure values", [round(v, 3) for v in vals], round(lo, 3), round(hi, 3))
 
 
 def counting() -> None:

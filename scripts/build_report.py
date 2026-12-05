@@ -196,6 +196,8 @@ today = date.today()
 TODAY_LONG = f"{today.day} {today.strftime('%B %Y')}"
 
 ang = load("angle-accuracy.json")["data"]
+mc = load("model-comparison.json")["data"]["video (MediaPipe skeletons)"]
+lat = load("latency.json")["data"]
 upose = load("unity-pose.json")["data"]
 cnt = load("counting.json")["data"]
 ext = load("external-mocap.json")["data"]
@@ -307,7 +309,7 @@ table(["Layer", "Technology", "Purpose"], [
     ["Packaging", "Docker Compose, nginx", "One-command run; optional HTTPS on 8443"],
 ], [1.7, 2.4, 2.2])
 h2("Live Data Flow")
-figure(SHOTS / "fig-architecture.png", "System architecture: pose in the browser, analysis and adaptation in the backend", 6.1)
+figure(SHOTS / "fig-architecture.png", "System architecture: Unity and web clients, shared backend", 6.1)
 bullets([
     "Browser: camera frame → MediaPipe → landmarks → exercise angle → a small message {time, angle} about every 66 ms.",
     "WebSocket /api/ws/analysis: the StreamAnalyzer smooths the angle, runs the counter (rest → moving out → target → returning) and replies with a state per frame and a rep message when a repetition ends.",
@@ -399,7 +401,8 @@ figure_missing = not (SHOTS / "unity-room.png").exists()
 if figure_missing:
     note("**Figure to add:** a Game-view screenshot of the Unity room in Play mode (trainer in amber, user in teal, HUD on the left). Capture it after the first Play run and insert it here.")
 else:
-    figure(SHOTS / "unity-room.png", "Unity rehabilitation room in Play mode (real capture): trainer (amber), user (teal) and HUD during a set")
+    figure(SHOTS / "unity-room.png", "Unity room in Play mode (real capture, generated movement): trainer (amber), user (teal), verdict, tally and score")
+    figure(SHOTS / "unity-vr-panel.png", "The in-room panel made for VR, previewed on the desktop (not tried on a headset)")
 
 h1("Pose Estimation and Angle Measurement", key="pose")
 h2("Browser Pose Estimation")
@@ -431,7 +434,7 @@ para("Per repetition the system computes range, duration, speed, direction rever
 h2("Machine-Learning Baseline")
 para("A Random Forest is trained on repetition features as a compared baseline. It is preliminary: on independent recordings it is only modestly "
      "better than chance, so the application relies on the transparent rules and the Research page reports the model honestly (Section " + str(SEC["eval"]) + ").")
-figure(SHOTS / "live-session.jpg", "Live session page: repetition counter, phase, calibrated range and per-repetition feedback (synthetic demo)")
+figure(SHOTS / "live-session.jpg", "Live session page: large verdict, suggestion, tally, score and repetition table (synthetic demo)")
 
 # ---------- 5 ----------
 h1("Adaptive Difficulty Controller", key="adapt")
@@ -472,7 +475,7 @@ for fp in sorted((ROOT / "backend/app/exercises/definitions").glob("*.json")):
     d = json.loads(fp.read_text(encoding="utf8"))
     ex_rows.append([d["name"], "/".join(d["target_joints"]), f"{d['start_angle_deg']}° → {d['target_angle_deg']}°", "; ".join(d.get("common_errors", [])[:3])])
 table(["Exercise", "Joint", "Start → target", "Things the system can notice"], ex_rows, [2.2, 0.9, 1.1, 2.1])
-figure(SHOTS / "exercises.jpg", "Exercise library page with diagrams and illustrative level tables")
+figure(SHOTS / "exercises.jpg", "Exercise library with angle diagrams, an animated how-to demonstration and illustrative level tables")
 
 # ---------- 7 ----------
 h1("Web Companion Application", key="web")
@@ -494,11 +497,11 @@ table(["Page", "Route", "What it does"], [
 ], [1.4, 1.3, 3.6])
 figure(SHOTS / "home.jpg", "Home page with the interactive movement demo")
 h2("AR Overlay")
-para("The camera-overlay AR page is the primary experience when no headset is available. It draws a translucent ghost trainer fitted to the user's torso, "
+para("The web camera-overlay AR page complements the AR camera mode of the Unity client. It draws a translucent ghost trainer fitted to the user's torso, "
      "colours the exercising joint green, amber or red, shows setup hints (step back, step closer, face the camera), a progress bar and a "
      "'Good / Slower / Go further' flash after each repetition. It offers optional voice cues, front or back camera and full screen. "
      "It is a camera overlay, not immersive headset AR: WebXR cannot expose camera frames to a page, so body tracking in a headset is not possible from the web.")
-figure(SHOTS / "ar-overlay.jpg", "AR overlay: ghost trainer, target angle and 'Good' flash (synthetic demo)")
+figure(SHOTS / "ar-overlay.jpg", "AR overlay page: live verdict, ghost trainer and target angle (generated figure, not a real person)")
 h2("3D Room and VR")
 para("The 3D room shows an amber virtual trainer and a teal figure that mirrors the user. An 'Enter VR' button appears only when the browser reports a WebXR headset; "
      "it has never been tried on a headset and is documented as untested.")
@@ -513,6 +516,7 @@ bullets([
 ])
 figure(SHOTS / "dashboard-guest.jpg", "Dashboard for a guest: sign-in prompt (saved data needs an account)")
 figure(SHOTS / "record-data.jpg", "Record data page: consent first, then numbers only, with participant codes")
+figure(SHOTS / "my-plan.jpg", "My plan page: daily exercises with side, level and sets (sample entries)")
 
 # ---------- 8 ----------
 h1("Backend API and Database", key="api")
@@ -594,13 +598,34 @@ for ds, nm in (("REHAB26 (MediaPipe skeletons)", "REHAB26"), ("REHAB24-6 (motion
 table(["Setting", "Labelled", "Detected", "Precision", "Recall", "F1", "Count error"], crow, [2.2, 0.7, 0.7, 0.7, 0.6, 0.5, 0.9], center=(1, 2, 3, 4, 5, 6))
 para("Calibration clearly helps on REHAB26 (F1 0.90 → 0.97, count error 1.0 → 0.2). On the REHAB24-6 motion-capture set it does not, so calibration is not a universal improvement.")
 h2("Movement-Quality Classification (RQ3–RQ5)")
-figure(SHOTS / "fig-results.png", "Balanced accuracy of the quality model when trained on REHAB26 and tested on REHAB24-6", 5.6)
+figure(SHOTS / "fig-results.png", "Random Forest balanced accuracy when trained on REHAB26 and tested on REHAB24-6 video", 5.6)
 para("Angle features alone are near chance (0.49). Posture and depth features raise it to 0.61, and a decision threshold chosen on training data only gives 0.686 "
      "(95% CI 0.625–0.761). Inside a single dataset (leave one person out) the model reaches about 0.72, so the gap reflects people and setup shift rather than the skeleton source. "
      "The model is over-confident: the mean predicted probability of an error was "
      f"{ext['probability_calibration_on_test']['angle_only']['mean_predicted_probability']:.2f} for angle-only and "
      f"{ext['probability_calibration_on_test']['angle_plus_posture']['mean_predicted_probability']:.2f} with posture features, against {ext['test_incorrect_fraction']:.2f} observed; "
      "probabilities must not be shown to users as certainty.")
+h2("Model Comparison and Probability Calibration")
+rows = []
+for r in mc["results"]:
+    if r["features"] == "angle_plus_posture_full" and r["calibration"] == "none":
+        iso = next(x for x in mc["results"] if x["features"] == r["features"] and x["model"] == r["model"] and x["calibration"] == "isotonic")
+        rows.append([r["model"].replace("_", " "), f"{r['train_lopo']['balanced_accuracy']:.2f}", f"{r['external']['balanced_accuracy']:.2f}", f"{r['external']['roc_auc']:.2f}",
+                     f"{r['external']['ece']:.2f}", f"{iso['external']['balanced_accuracy']:.2f}", f"{iso['external']['ece']:.2f}"])
+table(["Model (all features)", "Training bal. acc.", "Other-dataset bal. acc.", "AUC", "ECE", "Calibrated bal. acc.", "Calibrated ECE"], rows,
+      [1.6, 0.8, 0.9, 0.5, 0.5, 0.9, 0.8], center=(1, 2, 3, 4, 5, 6))
+sel, lm = mc["selected_by_training_only"], mc["live_shadow_model"]
+para(f"Four models were compared; every choice was made on training participants only. Selecting purely by training cross-validation would have picked "
+     f"{sel['model'].replace('_', ' ')} ({sel['train_lopo']['balanced_accuracy']:.2f} in training), which fell to {sel['external']['balanced_accuracy']:.2f} on the other dataset. "
+     f"The Random Forest fixed earlier in the project reached {lm['external']['balanced_accuracy']:.2f}; isotonic calibration lowered its expected calibration error to "
+     f"{lm['external']['ece']:.2f} (Brier {lm['external']['brier']:.2f}). The test set had been examined in earlier experiments, so these results are not blind. "
+     f"The web app offers this calibrated model as an optional, experimental second opinion for shoulder abduction and sit-to-stand. It abstains when unsure "
+     f"(on the test set it gave an opinion on {lm['external']['share_with_an_opinion'] * 100:.0f}% of repetitions) and never changes counts, scores or levels. "
+     "It has not been tried with a real person on the webcam.")
+h2("Processing Time per Stage")
+table(["Stage (this laptop)", "Median ms", "Mean ms", "95th ms", "99th ms"],
+      [[k, f"{v['median_ms']:.2f}", f"{v['mean_ms']:.2f}", f"{v['p95_ms']:.2f}", f"{v['p99_ms']:.2f}"] for k, v in lat.items()], [3.4, 0.7, 0.7, 0.7, 0.7], center=(1, 2, 3, 4))
+para("These are processing times on recorded video and in-process calls, not end-to-end camera-to-screen latency. A Speed check on the web Live session page records those during a real camera session; that has not yet been done.")
 h2("Backend Performance")
 table(["Measure", "Result"], [
     ["Analysis cost per sample", "about 4 µs"],
@@ -640,7 +665,7 @@ para("On the same Wi-Fi, create the development certificate (scripts/make_dev_ce
 h1("Privacy, Safety and Ethics", key="privacy")
 bullets([
     "**Camera:** the browser asks for permission every time; pose estimation runs locally; video is not uploaded or stored and the camera is switched off when you stop.",
-    "**Backend receives:** only joint-angle numbers and timestamps, on your own computer.",
+    "**Backend receives:** joint-angle numbers and timestamps on your own computer; body landmarks only if you switch on the experimental ML opinion (not stored), share your pose with Unity, or record research data.",
     "**Saved for signed-in users:** username and salted password hash, optional age range and goals text, preferences, and completed sessions with scores and suggestions. Guest and demo sessions are not saved.",
     "**Not collected:** medical information, video, images or location. Please do not type medical details into the goals or note fields.",
     "**Research recordings:** numbers only, participant codes instead of names, consent checkbox first; get your institution's approval for any real study.",

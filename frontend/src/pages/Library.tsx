@@ -13,13 +13,13 @@ function AngleDiagram({ start, target }: { start: number; target: number }) {
   };
   const [sx, sy] = pt(start), [tx, ty] = pt(target);
   return (
-    <svg viewBox="0 0 140 110" role="img" aria-label={`Illustrative range from ${start} to ${target} degrees`} className="diagram">
+    <svg viewBox="0 0 140 150" role="img" aria-label={`Illustrative range from ${start} to ${target} degrees`} className="diagram">
       <line x1={cx} y1={cy} x2={cx} y2={cy - len} stroke="var(--muted)" strokeWidth="3" strokeLinecap="round" />
       <line x1={cx} y1={cy} x2={sx} y2={sy} stroke="var(--muted)" strokeWidth="3" strokeDasharray="4 4" strokeLinecap="round" />
       <line x1={cx} y1={cy} x2={tx} y2={ty} stroke="var(--c1)" strokeWidth="4" strokeLinecap="round" />
       <circle cx={cx} cy={cy} r="5" fill="var(--text)" />
-      <text x="4" y="105" fontSize="10" fill="var(--muted)">start {start}°</text>
-      <text x="74" y="105" fontSize="10" fill="var(--c1)">target {target}°</text>
+      <text x="4" y="146" fontSize="10" fill="var(--muted)">start {start}°</text>
+      <text x="74" y="146" fontSize="10" fill="var(--c1)">target {target}°</text>
     </svg>
   );
 }
