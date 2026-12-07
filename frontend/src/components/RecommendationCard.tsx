@@ -58,7 +58,6 @@ export default function RecommendationCard({ result: initial, sessionId }: { res
           {err && <span role="alert"> {err}</span>}
         </form>
       )}
-      <p className="notice">{r.safety_note}</p>
     </section>
   );
 }

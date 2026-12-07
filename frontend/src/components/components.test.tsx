@@ -35,7 +35,6 @@ describe("RecommendationCard", () => {
     expect(screen.getByText(/1 of 2 confirming sessions/)).toBeInTheDocument();
     expect(screen.getByText(/5 repetitions, reach at least 60%/)).toBeInTheDocument();
     expect(screen.getByText(/6\/5 repetitions counted/)).toBeInTheDocument();
-    expect(screen.getByText(/not a clinical decision/i)).toBeInTheDocument();
   });
 
   it("says when a session was not saved to any history, and when it was", () => {

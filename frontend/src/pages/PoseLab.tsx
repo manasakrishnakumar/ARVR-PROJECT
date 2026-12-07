@@ -434,16 +434,16 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
         </tbody>
       </table>
 
-      <h3>Joint angles</h3>
+      {running && <><h3>Joint angles (live)</h3>
       <table className="angles">
         <thead><tr><th>Joint</th><th>Angle</th></tr></thead>
         <tbody>
-          {angles.length === 0 && <tr><td colSpan={2} className="muted">No data</td></tr>}
+          {angles.length === 0 && <tr><td colSpan={2} className="muted">Step into view to see your joint angles</td></tr>}
           {angles.map((a) => (
             <tr key={a.label}><td>{a.label}</td><td>{a.angle === null ? "n/a (unreliable)" : `${a.angle.toFixed(0)}°`}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table></>}
     </section>
   );
 }
