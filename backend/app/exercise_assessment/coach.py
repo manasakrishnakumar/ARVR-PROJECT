@@ -7,6 +7,8 @@ from collections import deque
 SPEED_WINDOW_S = 0.4
 TOO_FAST_FACTOR = 1.4  # faster than this multiple of the level's minimum repetition time counts as too fast
 
+EARLY_TURN = 0.12  # turning back this far below the furthest point, before the target, is flagged live
+
 GOOD, GO, WARN, UNKNOWN = "good", "go", "warn", "unknown"
 
 
@@ -16,6 +18,7 @@ class LiveCoach:
         # one repetition covers the range twice (out and back) in at least min_rep_duration_s
         self.max_speed = TOO_FAST_FACTOR * 2.0 / max(min_rep_duration_s, 0.1)
         self._hist: deque[tuple[float, float]] = deque()
+        self._peak = 0.0  # furthest progress in the current movement
 
     def _speed(self, t: float, progress: float) -> float:
         self._hist.append((t, progress))
@@ -36,8 +39,14 @@ class LiveCoach:
         if self._speed(t, progress) > self.max_speed:
             return WARN, "Slow down."
         if phase == "target":
+            self._peak = 0.0
             return GOOD, "Correct! Hold it."
+        if phase == "rest":
+            self._peak = 0.0
         if phase == "moving_out":
+            self._peak = max(self._peak, progress)
+            if self._peak - progress > EARLY_TURN and self._peak < self.required:
+                return WARN, "Wrong: not far enough. Go further before coming back."
             return (GO, "Keep going.") if progress < self.required * 0.7 else (GO, "A little further.")
         if phase == "returning":
             return GO, "Good, now return slowly."

@@ -7,7 +7,7 @@ import type { SessionDetail } from "../types/api";
 
 const LABELS: Record<string, string> = {
   acceptable: "Acceptable", insufficient_range: "Range short", incomplete_repetition: "Incomplete",
-  too_fast: "Too fast", uncontrolled: "Uncontrolled", insufficient_data: "Not enough data",
+  too_fast: "Too fast", uncontrolled: "Uncontrolled", too_slow: "Stalled", insufficient_data: "Not enough data",
 };
 
 export default function SessionSummary() {

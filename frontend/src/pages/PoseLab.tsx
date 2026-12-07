@@ -19,13 +19,13 @@ import { markDone } from "../pose/plan";
 import { PASSES_NEEDED, guestUnlockedLevel, passes, recordSession } from "../pose/levels";
 import HowTo from "../components/HowTo";
 import { clock, repsThisSet, secondsLeft, startPlan, tickPlan, type Plan } from "../pose/setPlan";
-import { postureCue, withSide, type Side } from "../pose/coach";
+import { postureCue, SideWatch, withSide, type Side } from "../pose/coach";
 
 const SEND_INTERVAL_MS = 66; // ~15 Hz is plenty for rep counting
 
 const LABELS: Record<string, string> = {
   acceptable: "Acceptable", insufficient_range: "Range short", incomplete_repetition: "Incomplete",
-  too_fast: "Too fast", uncontrolled: "Uncontrolled", insufficient_data: "Not enough data",
+  too_fast: "Too fast", uncontrolled: "Uncontrolled", too_slow: "Stalled", insufficient_data: "Not enough data",
 };
 
 interface Props {
@@ -53,6 +53,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
   const poseWarnRef = useRef(false);
   const audioRef = useRef(false);
   const mlRef = useRef(false), sideNowRef = useRef("left");
+  const sideWatchRef = useRef<SideWatch | null>(null);
   const [mlOn, setMlOn] = useState(false);
   const speed = useRef(new SpeedMeter());
   const [speedText, setSpeedText] = useState("");
@@ -224,7 +225,12 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
       if (lms && ex) {
         const [a, b, c] = ex.landmarks.map((n) => lms[LANDMARK_INDEX[n]]);
         exAngle = jointAngle(a, b, c);
-        setPosture(postureCue(ex, lms));
+        let wrongSide = "";
+        if (m === "camera" && sideWatchRef.current) {
+          const [oa, ob, oc] = ex.landmarks.map((n) => lms[LANDMARK_INDEX[n.replace(/^(LEFT|RIGHT)_/, (s) => (s === "LEFT_" ? "RIGHT_" : "LEFT_"))]]);
+          wrongSide = sideWatchRef.current.update(ts, exAngle, jointAngle(oa, ob, oc));
+        }
+        setPosture(wrongSide || postureCue(ex, lms));
       }
       let working = true;
       if (planRef.current) {
@@ -286,6 +292,7 @@ export default function PoseLab({ exercises, user, initialExerciseId, initial, o
       setStatus("Loading pose model...");
       estRef.current = await MediaPipeEstimator.create();
       await openSession(false);
+      sideWatchRef.current = new SideWatch(side);
       setMode("camera"); loop("camera");
     } catch (e) {
       stop();

@@ -49,7 +49,7 @@ export function ghostPose(ex: Exercise, progress: number, user: Landmark[] | nul
 
 const FLASH_TEXT: Record<string, string> = {
   acceptable: "Good", insufficient_range: "Go further", incomplete_repetition: "Finish the movement", too_fast: "Slower",
-  uncontrolled: "Steadier", insufficient_data: "Not seen clearly",
+  uncontrolled: "Steadier", too_slow: "Stalled", insufficient_data: "Not seen clearly",
 };
 
 /** Large on-screen confirmation shown briefly after each repetition. Colour: green for an acceptable repetition, amber otherwise. */

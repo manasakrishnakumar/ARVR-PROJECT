@@ -28,3 +28,24 @@ export function postureCue(ex: Exercise | null, lm: Landmark[] | null): string {
   const lean = torsoLean(lm);
   return lean !== null && lean > limit ? "Keep your back upright." : "";
 }
+
+/** Notices when the person is moving the other arm or leg than the one selected (both sides are measured; only the chosen one counts). */
+export class SideWatch {
+  private hist: { t: number; mine: number | null; other: number | null }[] = [];
+  constructor(private side: Side, private windowMs = 3000) {}
+
+  update(t: number, mine: number | null, other: number | null): string {
+    this.hist.push({ t, mine, other });
+    while (this.hist.length && t - this.hist[0].t > this.windowMs) this.hist.shift();
+    const range = (k: "mine" | "other") => {
+      const v = this.hist.map((h) => h[k]).filter((x): x is number => x !== null);
+      return v.length < 5 ? 0 : Math.max(...v) - Math.min(...v);
+    };
+    const m = range("mine"), o = range("other");
+    if (o >= 35 && m < 0.4 * o) {
+      const want = this.side === "LEFT" ? "left" : "right", got = this.side === "LEFT" ? "right" : "left";
+      return `Wrong side: you are moving your ${got} side, but ${want} is selected. Use your ${want} side (or end and choose ${got[0].toUpperCase() + got.slice(1)}).`;
+    }
+    return "";
+  }
+}

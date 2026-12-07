@@ -9,6 +9,7 @@ from app.exercises.library import Exercise
 
 MIN_RELIABILITY = 0.7
 MAX_EXTRA_REVERSALS = 2
+MAX_REP_S = 60.0  # slow movement is never wrong (people recovering from injury move slowly); only a stalled repetition is flagged
 
 DEFAULT_FEEDBACK = {
     "acceptable": "Good repetition.",
@@ -16,6 +17,7 @@ DEFAULT_FEEDBACK = {
     "incomplete_repetition": "Try to complete the full movement and return to the start.",
     "too_fast": "Slow down the movement.",
     "uncontrolled": "Keep your movement controlled.",
+    "too_slow": "That one stalled part-way. Rest if you need to, then try one movement out and back.",
     "insufficient_data": "Pose not detected clearly. Adjust your position.",
 }
 
@@ -58,6 +60,12 @@ def assess_rep(ex: Exercise, difficulty: int, f: dict[str, float]) -> Assessment
         return out(label, score, f"Reached {f['peak_progress']:.0%} of the illustrative range; level {difficulty} expects {need:.0%}.")
     if f["duration_s"] < min_dur:
         return out("too_fast", score, f"Repetition took {f['duration_s']:.1f}s; level {difficulty} expects at least {min_dur:.1f}s.")
-    if f["extra_reversals"] > MAX_EXTRA_REVERSALS:
-        return out("uncontrolled", min(score, 0.6), f"{int(f['extra_reversals'])} extra direction changes during the repetition.")
+    max_dur = max(MAX_REP_S, 20 * min_dur)
+    if f["duration_s"] > max_dur:
+        return out("too_slow", min(score, 0.5), f"Repetition took {f['duration_s']:.0f}s (over {max_dur:.0f}s): it seems to have stalled part-way.")
+    wobbles = f.get("extra_turns", f["extra_reversals"])
+    if wobbles > MAX_EXTRA_REVERSALS:
+        return out("uncontrolled", min(score, 0.6), f"{int(wobbles)} extra back-and-forth movements during the repetition.")
+    if f["duration_s"] > 3 * min_dur:
+        return out("acceptable", 1.0, "Slow and steady: range and direction within the configured limits. Slow is fine.")
     return out("acceptable", 1.0, "Range, pace and direction within the configured limits.")

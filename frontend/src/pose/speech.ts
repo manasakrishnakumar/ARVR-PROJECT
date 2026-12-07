@@ -4,6 +4,7 @@ const CUE: Record<string, string> = {
   incomplete_repetition: "Complete the whole movement.",
   too_fast: "Slow down.",
   uncontrolled: "Move more steadily.",
+  too_slow: "That one stalled. Rest if you need to, then try again.",
   insufficient_data: "I could not see that one clearly.",
 };
 

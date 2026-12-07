@@ -8,7 +8,7 @@ import { api } from "../services/api";
 import type { AnalyticsSummary, Filters, ProgressPoint, WeeklySummary } from "../types/api";
 
 const ERR_LABEL: Record<string, string> = {
-  insufficient_range: "Range short", incomplete_repetition: "Incomplete", too_fast: "Too fast", uncontrolled: "Uncontrolled",
+  insufficient_range: "Range short", incomplete_repetition: "Incomplete", too_fast: "Too fast", uncontrolled: "Uncontrolled", too_slow: "Stalled",
 };
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 /** The last seven calendar days (oldest first), each marked when at least one saved session started that day. */
