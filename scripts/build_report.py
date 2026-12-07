@@ -342,8 +342,8 @@ bullets([
 h2("AR Camera Mode and Live Coaching")
 bullets([
     "AR camera mode: the mirrored webcam picture with the user's skeleton, a see-through trainer fitted to the shoulders and torso, and the coloured exercising joint. It is a screen-space overlay guided by pose estimation; ARCore and AR Foundation are not used.",
-    "Live coach while moving: keep going, a little further, correct (hold it), slow down, or cannot see you. It judges range, speed and visibility; a back-lean warning is added on exercises where the trunk should stay upright (a simple 2D estimate).",
-    "Left or right side can be chosen; spoken cues on Windows; a caution for push-ups, whose camera measurement was inaccurate in testing.",
+    "Live coach while moving: keep going, a little further, correct (hold it), slow down, wrong: not far enough (turning back before the target), or cannot see you. It judges range, speed and visibility; a back-lean warning is added on exercises where the trunk should stay upright (a simple 2D estimate).",
+    "Left or right side can be chosen, and the web app warns when the other arm or leg is the one moving; spoken cues on Windows; a caution for push-ups, whose camera measurement was inaccurate in testing.",
     "Check on 30 November 2026: all 13 exercises (and two right-side runs) counted repetitions with the trainer demo; the AR view found the person in 407 of 408 checks on a dataset picture; the webcam opened, but no person exercising in front of it has been tested.",
 ])
 note("The Unity angle-accuracy figures in the evaluation section were re-measured on 30 November 2026 after the change to how a person is first detected (error 8.1° before, 8.0° after).")
@@ -426,8 +426,10 @@ figure(SHOTS / "pose-analysis.jpg", "Pose analysis page: skeleton, diagnostics (
 # ---------- 4 ----------
 h1("Movement Assessment", key="assess")
 h2("Rule-Based Labels")
-para("A transparent rule set labels each repetition acceptable, insufficient range, incomplete, too fast, uncontrolled or insufficient data. "
-     "Insufficient data is used whenever the measurement was unreliable; the system never guesses.")
+para("A transparent rule set labels each repetition acceptable, insufficient range, incomplete, too fast, uncontrolled, stalled or insufficient data. "
+     "Insufficient data is used whenever the measurement was unreliable; the system never guesses. Slow movement is never marked wrong, because people "
+     "recovering from an injury often move slowly: only a repetition that stalls (longer than 60 seconds, or 20 times the level's minimum time) is flagged. "
+     "Uncontrolled means real back-and-forth movement of at least 8 degrees; small tracking jitter during slow movement is ignored.")
 h2("Features")
 para("Per repetition the system computes range, duration, speed, direction reversals and reliability. Posture features (torso tilt, shoulder "
      "elevation asymmetry, head tilt, elbow bend, left-right asymmetry, knee valgus, heel lift, knee over toe) and MediaPipe depth cues bring the total to 14.")
