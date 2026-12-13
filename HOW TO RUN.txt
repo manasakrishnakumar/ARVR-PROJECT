@@ -1,0 +1,36 @@
+HOW TO RUN THE ARVR PROJECT (no Claude needed)
+=============================================
+
+A. WEB APP + BACKEND
+  1. Open the folder:  Desktop > ARVR project
+  2. Double-click  start-demo.bat
+     Two black windows open (backend and web app). KEEP BOTH OPEN.
+     After about 10 seconds your browser opens  http://localhost:5173
+  3. Go to "Live session", choose an exercise, press "Start camera", click Allow.
+     (No camera? press the synthetic demo button instead.)
+  4. To stop: close the two black windows.
+
+B. UNITY (the main software)
+  1. Start the web app first (step A), because Unity talks to the backend.
+  2. Open Unity Hub. Sign in if it asks (a free personal licence is enough).
+  3. Open the project:  Desktop > ARVR project > unity-client
+     (Hub > Add > Add project from disk > pick the unity-client folder.
+      Editor version: 6000.6.7f1.)  The first open takes a few minutes.
+  4. In the Project panel open  Assets > Scenes > RehabRoom  (double-click).
+  5. Press the Play button at the top.
+  6. In the Game view: choose the exercise, choose "AR camera", press Start.
+     Click END SESSION when you finish.
+  Only one app can use the webcam at a time (close the browser camera first).
+
+C. ON A PHONE (same Wi-Fi as the laptop)
+  Open the "frontend-phone" server (npm run dev -- --host 0.0.0.0 --port 5174 with ARVR_HTTPS=1
+  in the frontend folder) and visit  https://<laptop IP>:5174  . Android Chrome: Advanced > Proceed.
+  See docs\installation.md for the details.
+
+D. IF SOMETHING FAILS
+  - "The backend environment is missing": run  scripts\setup.ps1  (PowerShell) once.
+  - "The web packages are missing": open a terminal in the frontend folder and run  npm install
+  - Browser says it cannot reach the backend: the backend black window is closed. Run start-demo.bat again.
+  - Unity says "no valid licence": sign in again in Unity Hub.
+  - Camera does not open: close other apps using the camera; Windows Settings > Privacy > Camera > allow.
+  - Everything is also on GitHub:  https://github.com/manasakrishnakumar/ARVR-PROJECT
