@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Bars, ChartCard } from "../components/Charts";
+import SinceLastTime from "../components/SinceLastTime";
 import { Confetti } from "../components/Fx";
 import { api } from "../services/api";
 import type { SessionDetail } from "../types/api";
@@ -46,6 +47,7 @@ export default function SessionSummary() {
           <div className="card stat"><span className="muted">Flagged repetitions</span><strong>{m.error_rate != null ? `${(m.error_rate * 100).toFixed(0)}%` : "n/a"}</strong></div>
         </div>
       )}
+      {m && !s.is_demo && <SinceLastTime sessionId={id} />}
       {s.decision && (
         <section className="card result">
           <h2>Suggestion: {s.decision.action} (level {s.decision.from_level} → {s.decision.to_level})</h2>

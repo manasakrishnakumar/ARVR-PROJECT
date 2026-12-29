@@ -1,3 +1,4 @@
+import SinceLastTime from "./SinceLastTime";
 import { recordSession } from "../pose/levels";
 import { useEffect, useState } from "react";
 import { api } from "../services/api";
@@ -45,6 +46,7 @@ export default function RecommendationCard({ result: initial, sessionId }: { res
           ? "Saved to your adaptive history."
           : "Not saved to any history (guest or demo session): this judgment used this session alone."}
       </p>
+      {result.saved_to_history && sessionId && <SinceLastTime sessionId={sessionId} version={result} />}
       {sessionId && (
         <form className="checkin" onSubmit={(e) => { e.preventDefault(); void submit(); }} aria-label="Pain check-in">
           <label>How much pain did you feel? <strong>{pain}/10</strong>
